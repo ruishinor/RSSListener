@@ -151,4 +151,6 @@ service worker, `test/` tests, `scripts/` tooling.
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by the authors.
+Reader is proprietary software, like Inoreader: all rights are reserved. See
+[LICENSE](LICENSE). The open-source packages it uses keep their own licenses (all of them
+are permissive: MIT, ISC, BSD, Apache-2.0 and similar).

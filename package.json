@@ -4,7 +4,7 @@
   "private": true,
   "description": "Unified content aggregation, normalization and automation platform presented as a feed reader.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=22.13"
   },
