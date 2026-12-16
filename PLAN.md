@@ -291,6 +291,28 @@ Privacy: everything cached for a user is deleted on sign-out; push payloads are 
 end to end between the server and the browser; the service worker never caches
 mutations or third-party responses.
 
+**Plain language.** UI text is written for people who read English as a second language:
+short sentences and everyday words ("alerts" instead of monitors, "Send to apps" instead
+of webhooks, "Email summaries" instead of digests). Explanations live in accessible (i)
+info tips (hover, keyboard focus or tap; Escape closes) instead of paragraphs. A Help & FAQ
+page (`?`) and `docs/FAQ.md` come from one source, `web/src/faq.ts`.
+
+### 4.8 Export
+
+Exports use formats people can open without special tools, and never delete anything:
+
+| What | Formats |
+|---|---|
+| Any list, search, folder, tag or alert | Web page (prints well; a `view=1` variant opens in the browser for Save as PDF), Markdown, CSV spreadsheet, JSON; whole articles, short text or titles only |
+| One article | PDF (print view), Markdown with front matter for notes apps, web page, copy as Markdown |
+| Subscriptions | OPML (all or one folder) for other readers, CSV |
+| Rules and alerts | JSON that imports again (skips duplicates; webhook targets become "all connected apps") |
+| Everything | One ZIP with a plain-English README, kept articles in three formats, subscriptions, rules, account data and kept original uploads |
+
+CSV cells are protected against spreadsheet formula injection; the export page carries
+its own strict CSP; the ZIP writer is a small dependency-free implementation in
+`src/delivery/export.ts`.
+
 ---
 
 ## 5. Engineering challenges and mitigations
@@ -334,7 +356,11 @@ mutations or third-party responses.
 | "Social channels" without APIs | Use official or public endpoints (YouTube feeds, Reddit RSS, Mastodon RSS, Bluesky public AppView, GitHub Atom, Telegram public preview). Closed networks only through a bridge the user configures (`RSSHUB_URL`, `RSS_BRIDGE_URL`). |
 | No client compatibility mentioned | Google Reader API (de facto standard: Inoreader, FreshRSS, Miniflux) so existing mobile and desktop apps work. |
 | Read-it-later and saved pages | "Save URL" creates a private item using Readability. Starred and saved streams are kept regardless of retention. |
-| OPML | Import and export. |
+| OPML | Import and export, per folder too. |
+| Export (beyond OPML) | Articles as web page/PDF, Markdown, CSV or JSON; rules export and import; one ZIP with everything. |
+| AI vendor lock-in | Provider-agnostic: any OpenAI-compatible API or the Anthropic API, configured by the server owner or per user; a built-in summary needs no AI. |
+| Non-native English readers | Plain-language UI, info tips instead of paragraphs, a searchable FAQ. |
+| JavaScript-heavy sites | Optional headless-browser rendering, off by default and chosen per page, because it costs much more memory and time and adds little for normal feeds. A cheaper middle step (reading data pages embed, such as JSON-LD) is on the roadmap. |
 | Keyboard-driven reading | j/k/o/m/s/v/r/`/` shortcuts in the web UI (Google Reader conventions). |
 | Notifications | Email alert and webhook actions on rules; unread polling in the UI. |
 | Copyright boundaries | Output feeds default to excerpts; full text only for the subscriber's private view; domain blocklist and takedown tooling; `robots.txt` honored for scraping and full-text fetches. |
@@ -391,6 +417,8 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ✅ Scheduled email digests (SMTP or file outbox)
 - ✅ Google Reader–compatible API
 - ✅ Retention, export, account deletion, blocklist, audit log
+- ✅ User-friendly exports: articles (web page/PDF, Markdown, CSV, JSON), subscriptions per folder, rules with import, everything as a ZIP
+- ✅ Plain-language UI with (i) info tips, Help & FAQ page and `docs/FAQ.md`
 
 ### Phase 6: Hardening and scale (next)
 - ⏭ Postgres adapter behind the repository layer; object storage for blobs
@@ -400,6 +428,8 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ⏭ EPUB and DOCX upload converters; OCR for scanned PDFs
 - ⏭ Learned dedup thresholds from user "not a duplicate" feedback
 - ⏭ Per-tenant quotas and billing hooks
+- ⏭ Read data that pages embed (JSON-LD, `__NEXT_DATA__`) before falling back to a headless browser
+- ⏭ Translations of the UI and FAQ into other languages
 
 ---
 
@@ -416,9 +446,12 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - **Crypto vectors**: Web Push encryption is checked against the RFC 8291 test vector;
   VAPID tokens are verified with the public key.
 - **End to end**: `npm run test:e2e` drives the built app in Chromium (Playwright): register,
-  discover and subscribe, keyboard reading, search, save as monitor, service worker and
-  manifest, offline reading, offline changes syncing on reconnect, phone layout and back
-  navigation, and the share target.
+  discover and subscribe, keyboard reading, search, save as alert, export a list as
+  Markdown, an article as a printable page, the ZIP download, info tips, Help & FAQ search,
+  service worker and manifest, offline reading, offline changes syncing on reconnect, phone
+  layout and back navigation, and the share target.
+- **Docs in sync**: a test checks that `docs/FAQ.md` matches the in-app FAQ and that FAQ
+  sentences stay short.
 
 Run `npm test` (unit and integration) and `npm run build:web && npm run test:e2e`.
 

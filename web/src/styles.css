@@ -987,7 +987,8 @@ video.media {
   border-radius: var(--radius);
   background: var(--panel);
 }
-.subform h4 {
+.subform h4,
+.subform > p {
   margin: 0;
 }
 .danger-zone {

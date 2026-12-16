@@ -281,7 +281,7 @@ function Ai({ me, save }: { me: Me; save: (p: Settings) => void }) {
         <h4>
           Which AI to use
           <InfoTip>
-            <p>Summaries, translations, transcripts and digests use the first AI in this list. If it fails, the next one is tried.</p>
+            <p>Summaries, translations, transcripts and email summaries use the first AI in this list. If it fails, the next one is tried.</p>
             <p>The last step is always the built-in summary. It picks the most important sentences from the article, so you get a summary even with no AI set up.</p>
             <p>The article text is sent to the AI you choose. An AI that runs on your own computer or network keeps the text private.</p>
           </InfoTip>

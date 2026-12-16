@@ -137,7 +137,7 @@ export function RuleEditor({ draft, onClose, onSaved }: { draft: Partial<Rule>; 
   const [kind, setKind] = useState<Rule["kind"]>(draft.kind ?? "monitor");
   const [scope, setScope] = useState<Rule["scope"]>(draft.scope ?? "subscriptions");
   const [actions, setActions] = useState<RuleAction[]>(draft.actions ?? []);
-  // New monitors start with what already matches (so "Save as monitor" keeps the search results).
+  // New alerts start with what already matches (so "Save as alert" keeps the search results).
   const [applyExisting, setApplyExisting] = useState(!draft.id && (draft.kind ?? "monitor") === "monitor");
   const [preview, setPreview] = useState<{ count: number; sample: ItemSummary[] } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);

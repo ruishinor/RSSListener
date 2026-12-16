@@ -15,7 +15,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 if (!fs.existsSync(path.join(root, "web/dist/index.html"))) throw new Error("Build the web UI first: npm run build:web");
 
 const shots = process.env.E2E_SCREENSHOTS; // optional directory for screenshots
-const shot = async (page, name) => shots && (await page.screenshot({ path: path.join(shots, `${name}.png`) }));
+const shot = async (page, name) => shots && (await page.screenshot({ path: path.join(shots, `${name}.png`), style: ".toasts { display: none !important; }" }));
 
 // ─── fixture site with a feed ───────────────────────────────────────────────
 const posts = [
@@ -97,7 +97,7 @@ try {
   check("summaries work without any AI model configured", (await page.locator(".enrichment").textContent()).includes("Built-in summary"));
   await shot(page, "reader");
 
-  await page.getByLabel("Search").fill("battery OR heat");
+  await page.getByRole("textbox", { name: "Search", exact: true }).fill("battery OR heat");
   await page.keyboard.press("Enter");
   await page.getByText("Save as alert").waitFor();
   await page.waitForTimeout(300);
@@ -107,14 +107,61 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator(".nav-row", { hasText: "battery OR heat" }).waitFor();
   await page.locator(".row").first().waitFor();
-  check("a saved monitor keeps the current matches", (await page.locator(".row").count()) === 2);
+  check("a saved alert keeps the current matches", (await page.locator(".row").count()) === 2);
+
+  // Export the current list as Markdown.
+  await page.locator(".list-tools").getByRole("button", { name: "Export" }).click();
+  await page.getByRole("dialog", { name: "Export articles" }).waitFor();
+  await page.locator(".choice", { hasText: "Markdown" }).click();
+  await shot(page, "export");
+  const [mdDownload] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
+  const md = fs.readFileSync(await mdDownload.path(), "utf8");
+  check("exports the current list as Markdown", mdDownload.suggestedFilename().endsWith(".md") && md.includes(posts[1][0]) && !md.includes(posts[2][0]));
+
+  // One article as a printable page (Save as PDF).
+  await page.locator(".row").first().click();
+  await page.locator(".article h1").waitFor();
+  await page.locator(".reader-pane").getByRole("button", { name: "Export" }).click();
+  const [printable] = await Promise.all([ctx.waitForEvent("page"), page.getByRole("menuitem", { name: "Save as PDF…" }).click()]);
+  await printable.waitForLoadState();
+  check("an article opens as a printable page for Save as PDF", (await printable.locator(".print-hint").count()) === 1 && (await printable.locator("h1").textContent()).length > 0);
+  await printable.close();
+
+  // Info tips explain settings without help paragraphs.
+  await page.locator(".sidebar-footer .nav-row", { hasText: "Settings" }).click();
+  await page.getByRole("tab", { name: "AI", exact: true }).click();
+  await page.locator(".subform h4", { hasText: "Which AI to use" }).getByRole("button", { name: "More information" }).click();
+  const tip = page.getByRole("tooltip");
+  await tip.waitFor();
+  const tipText = await tip.textContent();
+  await shot(page, "settings-ai");
+  await page.keyboard.press("Escape");
+  check("info tips open on click and close with Escape", tipText.includes("built-in summary") && (await page.getByRole("tooltip").count()) === 0);
+
+  // Everything as one ZIP.
+  await page.getByRole("tab", { name: "Your data", exact: true }).click();
+  const [zipDownload] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download everything" }).click()]);
+  const zipBytes = fs.readFileSync(await zipDownload.path());
+  check("downloads everything as one ZIP file", zipDownload.suggestedFilename().endsWith(".zip") && zipBytes.subarray(0, 2).toString() === "PK" && zipBytes.includes("README.txt"));
+  await shot(page, "settings-data");
+
+  // Help & FAQ with search.
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press("?");
+  await page.getByRole("heading", { name: "Help & FAQ" }).waitFor();
+  await page.getByLabel("Search the questions").fill("pdf");
+  await page.waitForTimeout(200);
+  const faqTitles = await page.locator(".faq summary").allTextContents();
+  check("the Help & FAQ page finds questions by search", faqTitles.some((t) => t.includes("PDF")) && faqTitles.length < 6);
+  await page.getByLabel("Search the questions").fill("");
+  await shot(page, "help");
 
   const sw = await page.evaluate(async () => !!(await navigator.serviceWorker.ready).active);
   check("service worker is active", sw);
   const manifest = await page.evaluate(async () => (await fetch("/manifest.webmanifest")).json());
   check("manifest declares icons, share target and standalone display", manifest.display === "standalone" && !!manifest.share_target && manifest.icons.some((i) => i.purpose === "maskable"));
 
-  await page.reload();
+  await page.goto(BASE);
   await page.locator(".row").first().waitFor();
   await ctx.setOffline(true);
   await page.reload();

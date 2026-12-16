@@ -196,10 +196,10 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
                 <strong>{task === "summary" ? "Summary" : task.startsWith("translate:") ? `Translation (${task.slice(10)})` : task === "transcript" ? "Transcript" : task}</strong>
                 <span className="muted small" title={r.model ?? undefined}>
                   {r.providerName ?? r.provider}
+                  {r.provider === "extractive" && (
+                    <InfoTip>This summary was made without AI: Reader picked the most important sentences from the article. Set up an AI in Settings → AI for written summaries.</InfoTip>
+                  )}
                 </span>
-                {r.provider === "extractive" && (
-                  <InfoTip>This summary was made without AI: Reader picked the most important sentences from the article. Set up an AI in Settings → AI for written summaries.</InfoTip>
-                )}
               </header>
               <div className="enrichment-body">{r.content}</div>
             </aside>
