@@ -17,9 +17,12 @@ services:
       INBOUND_DOMAIN: ${INBOUND_DOMAIN:-inbound.localhost}
       SMTP_URL: ${SMTP_URL:-file}
       MAIL_FROM: ${MAIL_FROM:-Reader <reader@localhost>}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OPENAI_COMPAT_URL: ${OPENAI_COMPAT_URL:-}
-      OPENAI_COMPAT_MODEL: ${OPENAI_COMPAT_MODEL:-}
+      # AI is optional and works with any provider. See .env.example.
+      AI_API: ${AI_API:-}
+      AI_URL: ${AI_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_KEY: ${AI_KEY:-}
+      AI_NAME: ${AI_NAME:-}
       RSSHUB_URL: ${RSSHUB_URL:-}
       RSS_BRIDGE_URL: ${RSS_BRIDGE_URL:-}
       ALLOW_PRIVATE_NETWORKS: "false"
@@ -30,7 +33,7 @@ services:
     restart: unless-stopped
     volumes:
       - ollama:/root/.ollama
-    # Then set OPENAI_COMPAT_URL=http://ollama:11434/v1 and OPENAI_COMPAT_MODEL=<model>,
+    # Then set AI_URL=http://ollama:11434/v1 and AI_MODEL=<model>,
     # and run: docker compose exec ollama ollama pull <model>
     # Endpoints you configure here are trusted. Endpoints users add in Settings → AI are
     # SSRF-guarded and cannot reach private addresses unless ALLOW_PRIVATE_NETWORKS=true.

@@ -88,6 +88,9 @@ source's initial backlog.
 | GET/POST/PATCH/DELETE | `/api/webhooks`, `/api/webhooks/:id` | `{name, url, events?}` | Secret shown once. Events: `rule.matched`, `item.new`, `digest.ready` |
 | POST | `/api/webhooks/:id/test` · GET `/api/webhooks/:id/deliveries` | | |
 | GET/POST/DELETE | `/api/digests`, `/api/digests/:id` | `{name, cron, timezone?, stream?, query?, email?, ai?, maxItems?}` | POST `/api/digests/:id/send` sends now |
+| GET | `/api/ai/providers` | | `{chain, available}`: the AIs tried in order (the built-in `extractive` is always last) and all AIs the user can pick. Ids: `server:N` (set up by the server owner), `cred:N` (the user's own key) |
+| GET/POST/DELETE | `/api/ai/credentials`, `/api/ai/credentials/:id` | `{provider: "openai-compatible"\|"anthropic"\|"whisper", name?, baseUrl?, model?, apiKey?}` | The user's own AI keys. Keys are encrypted and never returned |
+| PATCH | `/api/me/settings` | `{aiChain?: string[], aiLocalOnly?: boolean}` | Choose the AI order, or only AI on the user's own network |
 | GET | `/api/push/config` | | VAPID public key for `PushManager.subscribe` |
 | POST/DELETE | `/api/push/subscriptions` | `PushSubscription.toJSON()` / `{endpoint}` | |
 | POST | `/api/push/test` | | |

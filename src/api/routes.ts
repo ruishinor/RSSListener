@@ -146,7 +146,10 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
         browserRendering: app.cfg.browser.enabled && browserAvailable(),
         websub: app.cfg.publicUrlConfigured,
         mediaProxy: app.cfg.mediaProxy.mode,
-        ai: { local: !!app.cfg.ai.openaiCompatUrl, anthropic: app.cfg.ai.anthropicEnabled, whisper: !!app.cfg.ai.whisperUrl },
+        ai: {
+          providers: app.cfg.ai.providers.map((p) => ({ id: p.id, name: p.name, api: p.api, model: p.model })),
+          transcription: !!app.cfg.ai.transcription,
+        },
         bridges: { rsshub: !!app.cfg.bridges.rsshub, rssBridge: !!app.cfg.bridges.rssBridge },
       },
     };
@@ -537,7 +540,8 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   });
   server.get("/api/ai/providers", async (req, reply) => {
     const u = requireUser(req, reply);
-    return app.ai.chain(u.id).map((p) => ({ id: p.id, name: p.name, local: p.local, userKey: p.userKey }));
+    const view = (p: { id: string; name: string; local: boolean; userKey: boolean }) => ({ id: p.id, name: p.name, local: p.local, userKey: p.userKey });
+    return { chain: app.ai.chain(u.id).map(view), available: app.ai.available(u.id).map(view) };
   });
 
   // ─── Web Push (PWA notifications) ───────────────────────────────────────

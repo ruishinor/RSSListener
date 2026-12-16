@@ -51,7 +51,7 @@ flowchart LR
     NOR --> DED[Dedup<br/>exact · SimHash LSH<br/>dup vs related]
     DED --> STO[(Hot metadata · cold bodies<br/>FTS5 index)]
     STO --> RUL[Rules & monitors<br/>percolator]
-    RUL --> ENR[AI enrichment<br/>extractive · local · Claude · BYO key]
+    RUL --> ENR[AI enrichment<br/>built-in · any provider · user keys]
   end
 
   subgraph Delivery
@@ -84,7 +84,7 @@ flowchart LR
 | `query/` | Query language: parser → AST → (a) SQL + FTS5 compiler, (b) in-memory evaluator, (c) percolator index |
 | `rules/` | Rule and monitor evaluation and actions (once per cluster) |
 | `pipeline/` | Orchestrates parse → normalize → dedup → store → index → fan-out → rules → enrich |
-| `ai/` | Provider chain (extractive, OpenAI-compatible local, Claude), tasks, caching, budgets, encrypted keys |
+| `ai/` | Provider-agnostic chain (built-in extractive, OpenAI-compatible APIs, Anthropic API), tasks, caching, budgets, encrypted keys |
 | `proxy/` | Signed media proxy with disk cache and range passthrough |
 | `delivery/` | Output feeds, webhooks (Standard Webhooks signing), email digests and alerts, Web Push notifications (VAPID, RFC 8291), OPML export, Google Reader API |
 | `compliance/` | Retention, data export, account deletion, domain blocklist, audit log |
@@ -241,17 +241,24 @@ trivial churn. With the browser renderer, a screenshot is diffed pixel by pixel 
 ```
 task (summary | translate:xx | digest | transcript)
   → cache lookup (enrichments)
-  → providers in the user's order, e.g. [ollama-local, claude (user key), extractive]
+  → providers in the user's order, e.g. [server:1 (Ollama), cred:7 (user's Claude key), extractive]
       skip if: budget exceeded · privacy mode forbids remote · provider down
   → result + usage recorded (ai_usage) → cached
 ```
 
 - `extractive` is a TextRank-style sentence ranker. It always works, costs nothing and
   runs locally.
-- `openai-compatible` covers local servers (Ollama, llama.cpp, vLLM, LM Studio) and any
-  gateway that speaks the chat-completions or audio-transcriptions API.
-- `anthropic` uses the official `@anthropic-ai/sdk`. The default model is
-  `claude-opus-5-5` with explicit `effort`, refusal handling and server-side fallbacks.
+- The AI layer is provider-agnostic. A provider has one of two API styles, and the server
+  owner can configure any number of them (`AI_API`/`AI_URL`/`AI_MODEL`/`AI_KEY`, or
+  `AI_1_*` … `AI_9_*` for several, ids `server:0` … `server:9`). Users add their own
+  (`cred:N`) and choose the order.
+- `openai` style covers most vendors and every local server (Ollama, llama.cpp, vLLM,
+  LM Studio, OpenRouter, Mistral, Groq…) through the chat-completions or
+  audio-transcriptions API.
+- `anthropic` style is the example of a vendor SDK integration: it uses the official
+  `@anthropic-ai/sdk` (default model `claude-opus-5-5`) with explicit `effort`, refusal
+  handling and server-side fallbacks. Adding another vendor SDK means one class that
+  implements `AiProvider`.
 - Article text is untrusted. It goes inside delimiters, and the system prompt tells the
   model to treat it as data. The output is rendered as escaped text.
 - Keys the user supplies are encrypted with AES-256-GCM (key from `SECRET_KEY` via scrypt).
@@ -373,7 +380,7 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ✅ Podcasts (enclosures, `podcast:transcript`), YouTube video items
 
 ### Phase 4: AI and privacy
-- ✅ Provider chain (extractive, OpenAI-compatible local, Claude), encrypted keys, budgets, cache
+- ✅ Provider-agnostic chain (built-in, any OpenAI-compatible API, Anthropic API as the SDK example), encrypted keys, budgets, cache
 - ✅ Summaries, translations, multi-article digests
 - 🟡 Transcription (`podcast:transcript` ingest + Whisper-compatible API; no bundled model)
 - ✅ Media privacy proxy

@@ -25,7 +25,7 @@ export interface Me {
     browserRendering: boolean;
     websub: boolean;
     mediaProxy: string;
-    ai: { local: boolean; anthropic: boolean; whisper: boolean };
+    ai: { providers: Array<{ id: string; name: string; api: string; model: string }>; transcription: boolean };
     bridges: { rsshub: boolean; rssBridge: boolean };
   };
 }

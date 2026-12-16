@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, clearLocalData, timeAgo, type Me, type Settings } from "./api";
 import { CopyField } from "./AddDialog";
+import { Hint, InfoTip } from "./InfoTip";
 import { disablePush, enablePush, pushState, type PushState } from "./push";
 import { toast, toastError } from "./toast";
 
@@ -230,79 +231,104 @@ interface Credential {
   local: boolean;
 }
 
+type ProviderView = { id: string; name: string; local: boolean; userKey: boolean };
+
+const KEY_TYPES: Record<string, { label: string; url: boolean; urlHint: string; model: string; keyRequired: boolean }> = {
+  "openai-compatible": { label: "OpenAI-compatible API (works with most AI services)", url: true, urlHint: "https://api.example.com/v1  or  http://localhost:11434/v1", model: "model name", keyRequired: false },
+  anthropic: { label: "Anthropic API (Claude)", url: false, urlHint: "", model: "claude-opus-5-5", keyRequired: true },
+  whisper: { label: "Speech-to-text (for podcast and video transcripts)", url: true, urlHint: "https://api.example.com/v1", model: "whisper-1", keyRequired: false },
+};
+
 function Ai({ me, save }: { me: Me; save: (p: Settings) => void }) {
   const [creds, setCreds] = useState<Credential[]>([]);
-  const [chain, setChain] = useState<Array<{ id: string; name: string; local: boolean; userKey: boolean }>>([]);
-  const [provider, setProvider] = useState("anthropic");
+  const [providers, setProviders] = useState<{ chain: ProviderView[]; available: ProviderView[] }>({ chain: [], available: [] });
+  const [provider, setProvider] = useState("openai-compatible");
   const load = useCallback(async () => {
     try {
-      const [c, p] = await Promise.all([api<Credential[]>("/api/ai/credentials"), api<typeof chain>("/api/ai/providers")]);
+      const [c, p] = await Promise.all([api<Credential[]>("/api/ai/credentials"), api<typeof providers>("/api/ai/providers")]);
       setCreds(c);
-      setChain(p);
+      setProviders(p);
     } catch (e) {
       toastError(e);
     }
   }, []);
   useEffect(() => void load(), [load, me.settings.aiChain, me.settings.aiLocalOnly]);
 
-  const available = [
-    ...(me.features.ai.local ? [{ id: "local", name: "Server's local model" }] : []),
-    ...(me.features.ai.anthropic ? [{ id: "anthropic", name: "Server's Claude account" }] : []),
-    ...creds.filter((c) => c.provider !== "whisper").map((c) => ({ id: `cred:${c.id}`, name: c.name || c.provider })),
-  ];
-  const current = me.settings.aiChain ?? chain.filter((p) => p.id !== "extractive").map((p) => p.id);
+  const available = providers.available;
+  const current = me.settings.aiChain ?? providers.chain.filter((p) => p.id !== "extractive").map((p) => p.id);
   const setOrder = (ids: string[]) => save({ aiChain: ids });
   const used = me.aiUsage.inputTokens + me.aiUsage.outputTokens;
+  const kind = KEY_TYPES[provider];
 
   return (
     <div className="form-grid">
-      <p className="muted">
-        Summaries, translations, transcripts and digests try these providers in order. A built-in extractive summarizer is always last, so summaries work even without any model. Article text is sent to the
-        provider you choose; local models keep it on your network.
-      </p>
       <div className="subform">
-        <h4>Order</h4>
+        <h4>
+          Which AI to use
+          <InfoTip>
+            <p>Summaries, translations, transcripts and digests use the first AI in this list. If it fails, the next one is tried.</p>
+            <p>The last step is always the built-in summary. It picks the most important sentences from the article, so you get a summary even with no AI set up.</p>
+            <p>The article text is sent to the AI you choose. An AI that runs on your own computer or network keeps the text private.</p>
+          </InfoTip>
+        </h4>
         <ol className="chain">
-          {current.map((id, i) => (
-            <li key={id}>
-              <span>{available.find((a) => a.id === id)?.name ?? id}</span>
-              <span className="spacer" />
-              <button className="icon-btn" disabled={i === 0} onClick={() => setOrder(current.map((x, j) => (j === i - 1 ? id : j === i ? current[i - 1] : x)))} aria-label="Move up">
-                ↑
-              </button>
-              <button className="icon-btn" onClick={() => setOrder(current.filter((x) => x !== id))} aria-label="Remove">
-                ✕
-              </button>
-            </li>
-          ))}
-          <li className="muted">Extractive (built in)</li>
+          {current.map((id, i) => {
+            const p = available.find((a) => a.id === id);
+            return (
+              <li key={id}>
+                <span>{p?.name ?? id}</span>
+                {p?.local && <span className="pill">on your network</span>}
+                {p?.userKey && <span className="pill">your key</span>}
+                <span className="spacer" />
+                <button className="icon-btn" disabled={i === 0} onClick={() => setOrder(current.map((x, j) => (j === i - 1 ? id : j === i ? current[i - 1] : x)))} aria-label="Move up">
+                  ↑
+                </button>
+                <button className="icon-btn" onClick={() => setOrder(current.filter((x) => x !== id))} aria-label="Remove">
+                  ✕
+                </button>
+              </li>
+            );
+          })}
+          <li className="muted">Built-in summary (always available)</li>
         </ol>
         {available.some((a) => !current.includes(a.id)) && (
-          <select value="" onChange={(e) => e.target.value && setOrder([...current, e.target.value])} aria-label="Add provider">
-            <option value="">+ Add provider…</option>
+          <select value="" onChange={(e) => e.target.value && setOrder([...current, e.target.value])} aria-label="Add an AI">
+            <option value="">+ Add an AI…</option>
             {available
               .filter((a) => !current.includes(a.id))
               .map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
+                  {a.userKey ? " (your key)" : " (from this server)"}
                 </option>
               ))}
           </select>
         )}
+        {!available.length && <p className="muted small">No AI is set up yet. You can add your own below.</p>}
         <label className="check">
-          <input type="checkbox" checked={!!me.settings.aiLocalOnly} onChange={(e) => save({ aiLocalOnly: e.target.checked })} /> Only use local models (never send text to cloud services)
+          <input type="checkbox" checked={!!me.settings.aiLocalOnly} onChange={(e) => save({ aiLocalOnly: e.target.checked })} />
+          <Hint text="Only use AI on my own network">Text is never sent to an outside AI service. Only AI running on your computer or local network (for example Ollama or LM Studio) is used.</Hint>
         </label>
         <p className="muted small">
-          Server-paid usage this month: {used.toLocaleString()} of {me.aiUsage.budget.toLocaleString()} tokens. Your own keys and local models don't count.
+          <Hint text={`Used this month: ${used.toLocaleString()} of ${me.aiUsage.budget.toLocaleString()} tokens`}>
+            Tokens are small pieces of text (about ¾ of a word). This counts only AI paid for by the server. Your own keys and AI on your network are not counted.
+          </Hint>
         </p>
       </div>
 
       <div className="subform">
-        <h4>Your keys and endpoints</h4>
+        <h4>
+          Your own AI keys
+          <InfoTip>
+            <p>Add any AI service you have an account with. Most services (OpenAI, Mistral, Groq, OpenRouter, Google, and local apps like Ollama or LM Studio) use the "OpenAI-compatible" type. Claude uses the "Anthropic API" type.</p>
+            <p>Keys are stored encrypted and are never shown again. Use costs are billed to your own account with that service.</p>
+          </InfoTip>
+        </h4>
         <ul className="plain">
           {creds.map((c) => (
             <li key={c.id}>
-              <strong>{c.name || c.provider}</strong> <span className="pill">{c.provider}</span> {c.local && <span className="pill">local</span>}{" "}
+              <strong>{c.name || c.provider}</strong> <span className="pill">{c.provider === "anthropic" ? "Anthropic API" : c.provider === "whisper" ? "speech-to-text" : "OpenAI-compatible"}</span>{" "}
+              {c.local && <span className="pill">on your network</span>}{" "}
               <span className="muted small">
                 {c.model ?? ""} {c.baseUrl ?? ""} {c.hasKey ? "· key saved" : ""}
               </span>{" "}
@@ -316,43 +342,46 @@ function Ai({ me, save }: { me: Me; save: (p: Settings) => void }) {
           className="grid2"
           onSubmit={async (e) => {
             e.preventDefault();
-            const f = new FormData(e.currentTarget);
+            const form = e.currentTarget;
+            const f = new FormData(form);
             const body = Object.fromEntries([...f.entries()].filter(([, v]) => String(v).trim()));
             try {
               await api("/api/ai/credentials", { body: { ...body, provider } });
-              e.currentTarget.reset();
-              toast("Saved. Keys are stored encrypted and never shown again.");
+              form.reset();
+              toast("Saved. Your key is stored encrypted.");
               void load();
             } catch (err) {
               toastError(err);
             }
           }}
         >
-          <label>
+          <label className="span2">
             Type
             <select value={provider} onChange={(e) => setProvider(e.target.value)}>
-              <option value="anthropic">Claude (Anthropic API key)</option>
-              <option value="openai-compatible">OpenAI-compatible (Ollama, LM Studio, vLLM, OpenRouter…)</option>
-              <option value="whisper">Speech-to-text (Whisper-compatible)</option>
+              {Object.entries(KEY_TYPES).map(([v, k]) => (
+                <option key={v} value={v}>
+                  {k.label}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             Name
-            <input name="name" placeholder="My key" />
+            <input name="name" placeholder="For example: My OpenRouter" />
           </label>
-          {provider !== "anthropic" && (
-            <label>
-              Base URL
-              <input name="baseUrl" type="url" placeholder="http://localhost:11434/v1" required />
+          <label>
+            <Hint text="Model">The exact model name from your AI service, for example {kind.model === "model name" ? "gpt-4.1-mini, mistral-small or llama3.1" : kind.model}.</Hint>
+            <input name="model" placeholder={kind.model} required={provider === "openai-compatible"} />
+          </label>
+          {kind.url && (
+            <label className="span2">
+              <Hint text="Address (URL)">The API address from your AI service's documentation. It usually ends in /v1. For Ollama on your computer: http://localhost:11434/v1</Hint>
+              <input name="baseUrl" type="url" placeholder={kind.urlHint} required />
             </label>
           )}
-          <label>
-            Model
-            <input name="model" placeholder={provider === "anthropic" ? "claude-opus-5-5" : provider === "whisper" ? "whisper-1" : "llama3.1"} />
-          </label>
           <label className="span2">
-            API key {provider !== "anthropic" && <span className="muted small">(optional for local servers)</span>}
-            <input name="apiKey" type="password" autoComplete="off" required={provider === "anthropic"} />
+            <Hint text={`API key${kind.keyRequired ? "" : " (not needed for AI on your own computer)"}`}>A secret code from your AI service's website, usually under "API keys".</Hint>
+            <input name="apiKey" type="password" autoComplete="off" required={kind.keyRequired} />
           </label>
           <button className="primary">Add</button>
         </form>

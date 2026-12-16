@@ -134,9 +134,10 @@ export class AnthropicProvider implements AiProvider {
     apiKey: string | undefined,
     private model: string,
     readonly userKey: boolean,
+    private baseUrl?: string,
   ) {
     // Without an explicit key the SDK resolves credentials itself (env vars or an `ant auth login` profile).
-    this.client = new Anthropic({ ...(apiKey ? { apiKey } : {}), maxRetries: 2, timeout: 120_000 });
+    this.client = new Anthropic({ ...(apiKey ? { apiKey } : {}), ...(baseUrl ? { baseURL: baseUrl } : {}), maxRetries: 2, timeout: 120_000 });
   }
 
   async complete(req: CompletionRequest): Promise<CompletionResult> {
@@ -144,23 +145,22 @@ export class AnthropicProvider implements AiProvider {
       model: this.model,
       max_tokens: req.maxTokens,
       // Server-side fallback: if the model declines for policy reasons, the API retries on
-      // the model's default fallback inside the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // the model's default fallback inside the same call. Gateways may not support it.
+      ...(this.baseUrl ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
       // Summaries/translations are routine work: low effort keeps latency and cost down.
       output_config: { effort: req.task === "digest" ? "medium" : "low" },
       system: req.system,
       messages: [{ role: "user", content: req.prompt }],
     });
     if (response.stop_reason === "refusal") {
-      throw new Error(`Claude declined this request${response.stop_details?.category ? ` (${response.stop_details.category})` : ""}`);
+      throw new Error(`${this.name} declined this request${response.stop_details?.category ? ` (${response.stop_details.category})` : ""}`);
     }
     const text = response.content
       .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
       .map((b) => b.text)
       .join("")
       .trim();
-    if (!text) throw new Error("Claude returned no text");
+    if (!text) throw new Error(`${this.name} returned no text`);
     return { text, inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens, model: response.model };
   }
 }

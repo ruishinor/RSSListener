@@ -42,8 +42,10 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
    Hot metadata, cold bodies and the search index are stored separately.
 6. **AI that respects the user.** Summaries, translations, transcripts and multi-article
    digests use a chain of providers the user chooses: built-in extractive (always available
-   and free), local models (Ollama, llama.cpp, vLLM, Whisper servers), Claude, or keys the
-   user supplies. Results are cached and budgets are enforced.
+   and free), any AI provider the server owner configures (local models such as Ollama,
+   llama.cpp, vLLM or Whisper servers, any OpenAI-compatible service, or Claude through the
+   Anthropic API), or keys the user supplies. No single vendor is required. Results are
+   cached and budgets are enforced.
 7. **Privacy by default.** External media goes through a signed, SSRF-safe caching proxy.
    The app loads no third-party scripts. Secrets are encrypted at rest. Uploaded originals
    are deleted after processing unless the user keeps them. Users can export all their

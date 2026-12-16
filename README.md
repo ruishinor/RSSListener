@@ -14,8 +14,10 @@ use on the web, install on your phone or desktop, or connect to your favourite r
 - **Search and automation**: one query language for search, rules, monitors, output feeds
   and digests. Rules run as articles arrive and can tag, star, hide, notify, call webhooks,
   fetch the full text, summarize or translate.
-- **AI, your way**: summaries, translations, transcripts and digest overviews using a local
-  model, Claude, or your own keys. A built-in extractive summarizer works with no model at all.
+- **AI, your way**: summaries, translations, transcripts and digest overviews with any AI
+  provider: one running on your own computer (Ollama, LM Studio…), any OpenAI-compatible
+  service, or Claude through the Anthropic API. Users can add their own keys. A built-in
+  summary method works with no AI at all.
 - **Private by default**: images and media load through a signed proxy, so publishers and
   trackers don't see your IP address.
 - **Deliver anywhere**: installable web app with offline reading and push notifications,
@@ -59,8 +61,8 @@ lists them all with explanations. The ones you'll most likely set:
 | `REGISTRATION` | `open` (default) or `closed` after you've created your accounts. |
 | `INBOUND_DOMAIN`, `SMTP_INBOUND_PORT` | Receive newsletters by email. Point the domain's MX record at this server. |
 | `SMTP_URL`, `MAIL_FROM` | Send digests and alerts. Defaults to writing `.eml` files to `data/outbox`. |
-| `OPENAI_COMPAT_URL`, `OPENAI_COMPAT_MODEL` | A local model server such as Ollama, LM Studio or vLLM. |
-| `ANTHROPIC_API_KEY` | Claude for summaries, translations and digests, paid by the server operator (with a monthly per-user budget). Alternatively set `ANTHROPIC_USE_DEFAULT_CREDENTIALS=true` to use credentials from `ant auth login` on the host. Users can also add their own keys. |
+| `AI_API`, `AI_URL`, `AI_MODEL`, `AI_KEY` | An AI for summaries, translations and digests. `AI_API=openai` works with most providers and with local apps (Ollama, LM Studio, vLLM). `AI_API=anthropic` uses Claude. Add more with `AI_1_*`, `AI_2_*`… (tried in order). Users can also add their own keys. |
+| `AI_TRANSCRIBE_URL` | A speech-to-text service (any Whisper-compatible one) for podcast and video transcripts. |
 | `RSSHUB_URL`, `RSS_BRIDGE_URL` | Bridges for platforms that don't publish feeds. |
 | `ALLOW_PRIVATE_NETWORKS` | Keep `false` on shared servers: it stops users from making the server fetch internal addresses. |
 

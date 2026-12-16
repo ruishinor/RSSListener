@@ -54,16 +54,10 @@ export interface Config {
   };
   mediaProxy: { mode: MediaProxyMode; cacheMaxMb: number; maxImageBytes: number };
   ai: {
-    anthropicApiKey?: string;
-    /** Server-paid Claude provider is available (API key set, or SDK default credentials allowed). */
-    anthropicEnabled: boolean;
-    anthropicModel: string;
-    openaiCompatUrl?: string;
-    openaiCompatModel?: string;
-    openaiCompatApiKey?: string;
-    whisperUrl?: string;
-    whisperModel: string;
-    defaultChain: string[];
+    /** Server-provided AI providers, in the order they are tried. */
+    providers: ServerAiProvider[];
+    /** Speech-to-text service with a Whisper-compatible API (any vendor or local). */
+    transcription?: { url: string; model: string; apiKey?: string };
     monthlyTokenBudget: number;
   };
   bridges: { rsshub?: string; rssBridge?: string };
@@ -76,6 +70,45 @@ export interface Config {
     uploadOriginalHours: number;
   };
   websub: { leaseSeconds: number };
+}
+
+/**
+ * AI is provider-agnostic. Each server provider has an API style:
+ *  - "openai": any OpenAI-compatible chat API (OpenAI, Mistral, OpenRouter, Groq, Ollama, LM Studio, vLLM, …)
+ *  - "anthropic": the Anthropic Messages API (Claude), through the official SDK
+ * Configure one with AI_API / AI_URL / AI_MODEL / AI_KEY / AI_NAME, or several with AI_1_*, AI_2_*, …
+ * (tried in that order).
+ */
+export type AiApiStyle = "openai" | "anthropic";
+export interface ServerAiProvider {
+  id: string;
+  name: string;
+  api: AiApiStyle;
+  url?: string;
+  model: string;
+  apiKey?: string;
+}
+
+/** Default model for the Anthropic API style when AI_MODEL is not set. */
+export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+
+function loadAiProviders(): ServerAiProvider[] {
+  const out: ServerAiProvider[] = [];
+  const prefixes = ["AI_", ...Array.from({ length: 9 }, (_, i) => `AI_${i + 1}_`)];
+  for (const pre of prefixes) {
+    const url = env(`${pre}URL`);
+    const declared = env(`${pre}API`);
+    if (!url && !declared) continue;
+    const api: AiApiStyle = declared === "anthropic" ? "anthropic" : "openai";
+    if (declared && declared !== "openai" && declared !== "anthropic") throw new Error(`${pre}API must be "openai" or "anthropic"`);
+    const model = env(`${pre}MODEL`) ?? (api === "anthropic" ? DEFAULT_ANTHROPIC_MODEL : undefined);
+    if (api === "openai" && !url) throw new Error(`${pre}URL is required for an OpenAI-compatible provider`);
+    if (!model) throw new Error(`${pre}MODEL is required`);
+    const id = pre === "AI_" ? "server:0" : `server:${pre.slice(3, -1)}`;
+    const name = env(`${pre}NAME`) ?? (api === "anthropic" ? "Anthropic API" : new URL(url!).hostname);
+    out.push({ id, name, api, url, model, apiKey: env(`${pre}KEY`) });
+  }
+  return out;
 }
 
 function loadSecret(dataDir: string): Buffer {
@@ -145,19 +178,10 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): Con
       maxImageBytes: envInt("MEDIA_MAX_IMAGE_BYTES", 15 * 1024 * 1024),
     },
     ai: {
-      anthropicApiKey: env("ANTHROPIC_API_KEY"),
-      // Opt in to the SDK's own credential lookup (e.g. a profile from `ant auth login` on this host).
-      anthropicEnabled: !!env("ANTHROPIC_API_KEY") || envBool("ANTHROPIC_USE_DEFAULT_CREDENTIALS", false),
-      anthropicModel: env("ANTHROPIC_MODEL", "claude-opus-5-5")!,
-      openaiCompatUrl: env("OPENAI_COMPAT_URL"),
-      openaiCompatModel: env("OPENAI_COMPAT_MODEL"),
-      openaiCompatApiKey: env("OPENAI_COMPAT_API_KEY"),
-      whisperUrl: env("WHISPER_URL"),
-      whisperModel: env("WHISPER_MODEL", "whisper-1")!,
-      defaultChain: (env("AI_DEFAULT_CHAIN", "local,anthropic,extractive") ?? "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      providers: loadAiProviders(),
+      transcription: env("AI_TRANSCRIBE_URL")
+        ? { url: env("AI_TRANSCRIBE_URL")!, model: env("AI_TRANSCRIBE_MODEL", "whisper-1")!, apiKey: env("AI_TRANSCRIBE_KEY") }
+        : undefined,
       monthlyTokenBudget: envInt("AI_MONTHLY_TOKEN_BUDGET", 2_000_000),
     },
     bridges: { rsshub: env("RSSHUB_URL"), rssBridge: env("RSS_BRIDGE_URL") },

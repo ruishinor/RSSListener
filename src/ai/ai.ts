@@ -7,6 +7,7 @@ import { decryptSecret, encryptSecret, sha256Hex } from "../util/crypto.js";
 import { metrics } from "../metrics.js";
 import { log } from "../log.js";
 import { AnthropicProvider, ExtractiveProvider, OpenAICompatProvider, UnsupportedTask, isLocalUrl, type AiProvider } from "./providers.js";
+import { DEFAULT_ANTHROPIC_MODEL, type ServerAiProvider } from "../config.js";
 
 export type AiTask = "summary" | `translate:${string}` | "digest" | "transcript";
 
@@ -94,31 +95,38 @@ export class Ai {
 
   private credentialProvider(c: CredentialRow): AiProvider {
     const key = c.api_key_enc ? decryptSecret(this.app.cfg.secretKey, c.api_key_enc) : undefined;
-    if (c.provider === "anthropic") return new AnthropicProvider(`cred:${c.id}`, c.name, key!, c.model || this.app.cfg.ai.anthropicModel, true);
+    if (c.provider === "anthropic") return new AnthropicProvider(`cred:${c.id}`, c.name, key!, c.model || DEFAULT_ANTHROPIC_MODEL, true);
     return new OpenAICompatProvider(`cred:${c.id}`, c.name, c.base_url!, c.model || (c.provider === "whisper" ? "whisper-1" : "llama3.1"), key, isLocalUrl(c.base_url!), true, {
       allowPrivate: this.app.cfg.fetch.allowPrivateNetworks,
     });
   }
 
-  /** Providers in the user's preferred order; the extractive summarizer is always last. */
+  /** A server-configured provider, whatever its vendor. */
+  private serverProvider(p: ServerAiProvider): AiProvider {
+    return p.api === "anthropic"
+      ? new AnthropicProvider(p.id, p.name, p.apiKey, p.model, false, p.url)
+      : new OpenAICompatProvider(p.id, p.name, p.url!, p.model, p.apiKey, isLocalUrl(p.url!), false);
+  }
+
+  /** Every provider a user can choose from (server ones, then their own), without the built-in one. */
+  available(userId: number): AiProvider[] {
+    const own = this.app.db.all<CredentialRow>("SELECT * FROM ai_credentials WHERE user_id=? AND provider != 'whisper' ORDER BY id", userId);
+    return [...this.app.cfg.ai.providers.map((p) => this.serverProvider(p)), ...own.map((c) => this.credentialProvider(c))];
+  }
+
+  /** Providers in the user's preferred order; the built-in extractive summarizer is always last. */
   chain(userId: number | null): AiProvider[] {
     const cfg = this.app.cfg.ai;
     const settings = userId ? parseJson<UserSettings>(this.app.users.byId(userId)?.settings, {}) : {};
-    const order = settings.aiChain?.length ? settings.aiChain : cfg.defaultChain;
+    const byId = new Map<string, AiProvider>();
+    for (const p of userId ? this.available(userId) : cfg.providers.map((x) => this.serverProvider(x))) byId.set(p.id, p);
+    const order = settings.aiChain?.length ? settings.aiChain : cfg.providers.map((p) => p.id);
     const out: AiProvider[] = [];
-    for (const entry of order) {
-      if (entry === "local" && cfg.openaiCompatUrl && cfg.openaiCompatModel) {
-        out.push(new OpenAICompatProvider("local", "Local model", cfg.openaiCompatUrl, cfg.openaiCompatModel, cfg.openaiCompatApiKey, isLocalUrl(cfg.openaiCompatUrl), false));
-      } else if (entry === "anthropic" && cfg.anthropicEnabled) {
-        out.push(new AnthropicProvider("anthropic", "Claude", cfg.anthropicApiKey, cfg.anthropicModel, false));
-      } else if (entry.startsWith("cred:") && userId) {
-        const c = this.app.db.get<CredentialRow>("SELECT * FROM ai_credentials WHERE id=? AND user_id=?", Number(entry.slice(5)), userId);
-        if (c && c.provider !== "whisper") out.push(this.credentialProvider(c));
-      } else if (entry === "extractive") {
-        out.push(new ExtractiveProvider());
-      }
+    for (const id of order) {
+      const p = byId.get(id);
+      if (p && !out.includes(p)) out.push(p);
     }
-    if (!out.some((p) => p.id === "extractive")) out.push(new ExtractiveProvider());
+    out.push(new ExtractiveProvider());
     return settings.aiLocalOnly ? out.filter((p) => p.local) : out;
   }
 
@@ -264,10 +272,10 @@ export class Ai {
     const cfg = this.app.cfg.ai;
     const provider = cred
       ? (this.credentialProvider(cred) as OpenAICompatProvider)
-      : cfg.whisperUrl
-        ? new OpenAICompatProvider("whisper", "Whisper", cfg.whisperUrl, cfg.whisperModel, cfg.openaiCompatApiKey, isLocalUrl(cfg.whisperUrl), false)
+      : cfg.transcription
+        ? new OpenAICompatProvider("transcription", "Speech to text", cfg.transcription.url, cfg.transcription.model, cfg.transcription.apiKey, isLocalUrl(cfg.transcription.url), false)
         : undefined;
-    if (!provider?.transcribe) throw new Error("no transcription provider configured (set WHISPER_URL or add a Whisper-compatible endpoint)");
+    if (!provider?.transcribe) throw new Error("No speech-to-text service is set up. Ask the server owner to set AI_TRANSCRIBE_URL, or add your own in Settings → AI.");
     const audio = await httpFetch(enclosure.url, { ...opts, maxBytes: 300 * 1024 * 1024, timeoutMs: 10 * 60_000, accept: "audio/*,video/*" });
     const r = await provider.transcribe(audio.body, enclosure.url.split("/").pop() ?? "audio.mp3", enclosure.type ?? "audio/mpeg");
     this.record(userId, provider, "transcript", r.model, 0, 0);
