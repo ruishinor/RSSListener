@@ -43,6 +43,18 @@ Errors return `{"error": "message"}` with a 4xx/5xx status. Invalid input return
 | POST | `/api/uploads?keep=1` | multipart `file` (repeatable) | PDF, EML, Markdown, HTML, text, feed or OPML. Originals are deleted after processing unless `keep=1` |
 | POST | `/api/save` | `{url}` | Read later: extracts the article and stars it |
 
+### Export and import
+
+All export routes are `GET` and download a file (`Content-Disposition: attachment`).
+
+| Method | Path | Query or body | Notes |
+|---|---|---|---|
+| GET | `/api/export/items` | `stream?, q?, format=html\|md\|csv\|json, content=full\|summary\|titles, limit≤5000, unread=1?, title?, view=1?` | Articles from any stream or search. `html` opens in any browser and prints well; `view=1` shows it in the browser instead of downloading (for Save as PDF). CSV cells are protected against spreadsheet formulas |
+| GET | `/api/export/items/:id` | `format=md\|html\|json, view=1?` | One article. Markdown starts with front matter (title, source_url, author, published, tags) for notes apps |
+| GET | `/api/export/subscriptions` | `format=opml\|csv, folder?` | All subscriptions or one folder |
+| GET | `/api/export/rules` · POST `/api/import/rules` | rules file (JSON body or multipart) | Import skips rules you already have and returns `{imported, skipped}` |
+| GET | `/api/export/all` | | One ZIP: README.txt, kept articles (html, md, csv), subscriptions (opml, csv), rules.json, account.json and kept original uploads |
+
 Web page `config`: `{mode: "auto"}`; `{mode: "selectors", selectors: {item, title?, link?, date?, content?, image?, author?}}`
 (values are CSS selectors, `selector@attr` reads an attribute); `{mode: "change", changeSelector?, ignore?: [regex], minChange?, visual?}`;
 plus `render: "browser"` for JavaScript-heavy pages (needs `BROWSER_RENDERING=true`).

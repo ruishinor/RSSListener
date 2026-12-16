@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, timeAgo, type ItemSummary, type Rule, type RuleAction } from "./api";
 import { toast, toastError } from "./toast";
 import { Hint, InfoTip, SearchHelp } from "./InfoTip";
+import { download } from "./Export";
 
 interface Webhook {
   id: number;
@@ -32,6 +33,17 @@ export function RulesView({ rules, onEdit, onChanged, onOpenStream }: { rules: R
       toastError(e);
     }
   };
+  const importFile = async (f: File) => {
+    try {
+      const form = new FormData();
+      form.append("file", f, f.name);
+      const r = await api<{ imported: number; skipped: Array<{ name: string; reason: string }> }>("/api/import/rules", { body: form });
+      toast(`Added ${r.imported} rule${r.imported === 1 ? "" : "s"}${r.skipped.length ? `. Skipped ${r.skipped.length}: ${r.skipped.map((s) => `${s.name} (${s.reason})`).join(", ")}` : ""}.`);
+      onChanged();
+    } catch (e) {
+      toastError(e);
+    }
+  };
   return (
     <section className="page">
       <div className="page-header">
@@ -47,6 +59,12 @@ export function RulesView({ rules, onEdit, onChanged, onOpenStream }: { rules: R
             <p>When the same story comes from many sites, a rule runs only once for it, so you don't get the same alert many times.</p>
           </InfoTip>
         </h2>
+        {rules.length > 0 && <button onClick={() => download("/api/export/rules").catch(toastError)}>Export…</button>}
+        <label className="button">
+          Import…
+          <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0]).finally(() => (e.target.value = ""))} />
+        </label>
+        <InfoTip>Export saves your rules and alerts to a file. Import adds rules from such a file, for example from another Reader account. Rules you already have are skipped.</InfoTip>
         <button className="primary" onClick={() => onEdit({ name: "", query: "", kind: "monitor", scope: "subscriptions", actions: [], enabled: true })}>
           + New
         </button>

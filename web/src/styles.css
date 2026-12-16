@@ -1376,3 +1376,87 @@ video.media {
   display: inline-flex;
   align-items: center;
 }
+
+/* ─── Export ────────────────────────────────────────────────────────────── */
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0.6em 0;
+}
+.choice-cards legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  cursor: pointer;
+}
+.choice.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.choice > span:first-of-type {
+  flex: 1;
+}
+.choice input {
+  margin: 0;
+}
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.export-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.export-card button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 110;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.menu button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--panel-2);
+}
+label.button {
+  cursor: pointer;
+}

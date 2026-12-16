@@ -2,6 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 
 import { api, formatDuration, isOfflineError, mutate, type ItemDetail, type ItemSummary, type Me } from "./api";
 import { toast, toastError } from "./toast";
 import { InfoTip } from "./InfoTip";
+import { ArticleExport } from "./Export";
 
 export interface ReaderHandle {
   fullText: () => void;
@@ -145,6 +146,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
             ⇪
           </button>
         )}
+        <ArticleExport id={view.id} />
         {view.url && (
           <a className="icon-btn" href={view.url} target="_blank" rel="noopener noreferrer" title="Open original (v)">
             ↗

@@ -3,6 +3,7 @@ import { api, clearLocalData, timeAgo, type Me, type Settings } from "./api";
 import { CopyField } from "./AddDialog";
 import { Hint, InfoTip, SearchHelp } from "./InfoTip";
 import { StreamPicker } from "./StreamPicker";
+import { download, ExportDialog, SubscriptionsExport } from "./Export";
 import { disablePush, enablePush, pushState, type PushState } from "./push";
 import { toast, toastError } from "./toast";
 
@@ -808,26 +809,77 @@ function Apps({ me }: { me: Me }) {
 }
 
 function Data({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [articles, setArticles] = useState(false);
+  const [subs, setSubs] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  useEffect(() => void api<string[]>("/api/folders").then(setFolders, () => {}), []);
+  const get = (url: string) => download(url).then(() => toast("Downloaded."), toastError);
   return (
     <div className="form-grid">
       <div className="subform">
-        <h4>Export</h4>
-        <p className="muted">Take your data anywhere.</p>
-        <div className="row-actions">
-          <a className="button" href="/api/opml/export" download>
-            Subscriptions (OPML)
-          </a>
-          <a className="button" href="/api/me/export" download>
-            Everything (JSON)
-          </a>
+        <h4>
+          Download a copy of your data
+          <InfoTip>Your data belongs to you. These files work in other apps, and nothing is deleted from Reader. Passwords, keys and secret addresses are never included.</InfoTip>
+        </h4>
+        <div className="export-grid">
+          <div className="export-card">
+            <strong>Everything</strong>
+            <span className="muted small">
+              One .zip file
+              <InfoTip>
+                <p>Contains: the articles you keep (starred, tagged, saved pages, uploads and newsletters) as a web page, Markdown and a spreadsheet; your subscriptions; your rules and alerts; and all other account data.</p>
+                <p>A README file inside explains each file.</p>
+              </InfoTip>
+            </span>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await get("/api/export/all");
+                setBusy(false);
+              }}
+            >
+              {busy ? "Preparing…" : "Download everything"}
+            </button>
+          </div>
+          <div className="export-card">
+            <strong>Articles</strong>
+            <span className="muted small">Web page, PDF, Markdown or spreadsheet</span>
+            <button onClick={() => setArticles(true)}>Choose articles…</button>
+          </div>
+          <div className="export-card">
+            <strong>Subscriptions</strong>
+            <span className="muted small">
+              For another feed reader, or a spreadsheet
+              <InfoTip>Use the .opml file to move to another feed reader. Almost every reader can import it.</InfoTip>
+            </span>
+            <button onClick={() => setSubs(true)}>Export…</button>
+          </div>
+          <div className="export-card">
+            <strong>Rules and alerts</strong>
+            <span className="muted small">A file you can import again</span>
+            <button onClick={() => get("/api/export/rules")}>Download</button>
+          </div>
+          <div className="export-card">
+            <strong>Account data</strong>
+            <span className="muted small">
+              All stored data, for developers (.json)
+              <InfoTip>Settings, subscriptions, rules, history of AI use, devices and a log of account events, as structured data.</InfoTip>
+            </span>
+            <button onClick={() => get("/api/me/export")}>Download</button>
+          </div>
         </div>
       </div>
+      {articles && <ExportDialog stream="all" q="" title="Articles" pickStream onClose={() => setArticles(false)} />}
+      {subs && <SubscriptionsExport folders={folders} onClose={() => setSubs(false)} />}
       <div className="subform">
-        <h4>What is kept</h4>
-        <p className="muted">
-          Read articles are removed after a while; starred and tagged articles are kept until you remove them. Uploaded files are processed and, unless you choose to keep them, the original is deleted right
-          after its text is extracted.
-        </p>
+        <h4>
+          What Reader keeps
+          <InfoTip>When you upload a file, Reader keeps its text and deletes the file itself, unless you chose to keep it.</InfoTip>
+        </h4>
+        <p className="muted">Starred and tagged articles are kept until you remove them. Other read articles are removed after a while.</p>
       </div>
       <form
         className="subform danger-zone"
@@ -844,7 +896,10 @@ function Data({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           }
         }}
       >
-        <h4>Delete account</h4>
+        <h4>
+          Delete account
+          <InfoTip>Everything is deleted for good: articles, subscriptions, rules, keys and files. Download a copy first if you want to keep anything.</InfoTip>
+        </h4>
         <input name="password" type="password" placeholder="Confirm with your password" autoComplete="current-password" required />
         <button className="danger">Delete my account</button>
       </form>

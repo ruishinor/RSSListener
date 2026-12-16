@@ -3,6 +3,7 @@ import { api, timeAgo, type Subscription } from "./api";
 import { CopyField } from "./AddDialog";
 import { toast, toastError } from "./toast";
 import { Hint, InfoTip } from "./InfoTip";
+import { SubscriptionsExport } from "./Export";
 
 const STATUS_ORDER: Record<string, number> = { dead: 0, error: 1, blocked: 2, active: 3, merged: 4 };
 const STATUS_LABEL: Record<string, [string, string]> = {
@@ -24,6 +25,7 @@ function interval(s: number): string {
 export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscription[]; onChanged: () => void; onOpenStream: (s: string) => void }) {
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState<Subscription | null>(null);
+  const [exporting, setExporting] = useState(false);
   const list = useMemo(
     () =>
       subs
@@ -54,7 +56,8 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
             <p>Some sites tell Reader right away when they publish (marked “instant”). These update within seconds.</p>
           </InfoTip>
         </h2>
-        <input className="filter" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter sources" />
+        <input className="filter" placeholder="Find…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Find a subscription" />
+        <button onClick={() => setExporting(true)}>Export…</button>
       </div>
       <p className="muted">
         {subs.length} subscription{subs.length === 1 ? "" : "s"}
@@ -109,6 +112,7 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
           </tbody>
         </table>
       </div>
+      {exporting && <SubscriptionsExport folders={[...new Set(subs.map((s) => s.folder).filter((f): f is string => !!f))].sort()} onClose={() => setExporting(false)} />}
       {editing && (
         <EditSubscription
           sub={editing}

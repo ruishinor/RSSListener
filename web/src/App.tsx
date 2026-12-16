@@ -16,6 +16,7 @@ import {
 } from "./api";
 import { AddDialog } from "./AddDialog";
 import { ItemList } from "./ItemList";
+import { ExportDialog } from "./Export";
 import { Login } from "./Login";
 import { Reader, type ReaderHandle } from "./Reader";
 import { RuleEditor, RulesView } from "./Rules";
@@ -112,6 +113,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
   const [unreadOnly, setUnreadOnly] = useState(() => localStorage.getItem("reader-unread-only") === "1");
   const [selected, setSelected] = useState<number | null>(route.item);
   const [navOpen, setNavOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [addOpen, setAddOpen] = useState<string | null>(() => {
     const a = new URLSearchParams(location.search).get("add");
     return a === null ? null : a === "1" ? "" : a.replace(/^web\+feed:/i, "");
@@ -368,7 +370,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
         if (e.key === "Escape" && t instanceof HTMLInputElement) t.blur();
         return;
       }
-      if (addOpen !== null || ruleDraft) return;
+      if (addOpen !== null || ruleDraft || exportOpen) return;
       const cur = items.find((i) => i.id === selected);
       const keys: Record<string, () => void> = {
         j: () => move(1),
@@ -503,6 +505,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
               onMarkAll={markAllRead}
               onSaveSearch={() => setRuleDraft({ name: route.q, query: route.q, kind: "monitor", scope: "subscriptions", actions: [], enabled: true })}
               onClearSearch={() => go({ q: "", item: null })}
+              onExport={() => setExportOpen(true)}
             />
             {showReader && (
               <Reader
@@ -549,6 +552,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
           }}
         />
       )}
+      {exportOpen && <ExportDialog stream={route.stream} q={route.q} title={title} onClose={() => setExportOpen(false)} />}
       {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );

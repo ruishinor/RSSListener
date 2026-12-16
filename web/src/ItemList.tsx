@@ -21,6 +21,7 @@ interface Props {
   onMarkAll: () => void;
   onSaveSearch: () => void;
   onClearSearch: () => void;
+  onExport: () => void;
 }
 
 const KIND_LABEL: Record<string, string> = { podcast: "Podcast", video: "Video", email: "Newsletter", document: "Document", change: "Page changed", post: "Post" };
@@ -94,6 +95,9 @@ export function ItemList(p: Props) {
           </button>
           <button className="icon-btn" title="Mark all as read (Shift+A)" aria-label="Mark all as read" onClick={p.onMarkAll}>
             ✓
+          </button>
+          <button className="icon-btn" title="Export or save these articles" aria-label="Export" onClick={p.onExport}>
+            ⤓
           </button>
         </div>
       </div>
