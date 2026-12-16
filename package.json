@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node scripts/e2e.mjs",
-    "icons": "node web/scripts/make-icons.mjs"
+    "icons": "node web/scripts/make-icons.mjs",
+    "faq": "tsx scripts/faq.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

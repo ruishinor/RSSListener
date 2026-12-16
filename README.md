@@ -74,8 +74,8 @@ this directory.
 
 **Add content** with **+ Add**. Paste a website, feed or profile address and Reader finds
 the feed, or offers to follow the page itself. The same dialog saves pages for later,
-uploads files, shows your private newsletter address, creates push endpoints for scripts,
-and imports OPML from another reader.
+uploads files, shows your private newsletter address, creates an address other apps can
+send items to, and imports your subscriptions from another reader (OPML).
 
 **Install the app.** In Chrome, Edge or Safari, use "Install app" or "Add to Home Screen".
 The installed app works offline, shows your unread count on its icon, appears in the share
@@ -95,14 +95,22 @@ menu (share a link to save it, or a PDF to add it), and can show notifications.
 | `newer:7d`, `older:1y`, `after:2024-01-01`, `before:…` | dates |
 | `/regex/i`, `pre*` | regular expressions and prefixes |
 
-Any search can be saved as a **monitor** (its own feed of matches, optionally across all
-public sources on the server) or turned into a **rule** that acts on new articles. Rule
-side effects such as alerts and webhooks fire once per story, even when many outlets
+Any search can be saved as an **alert** (its own list of matches, optionally across all
+public sources on the server) or turned into a **rule** that acts on new articles.
+Notifications and messages to other apps are sent once per story, even when many sites
 publish it.
+
+**Export** with the ⤓ buttons: a list or search as a web page (printable, so you can save
+it as a PDF), Markdown, a spreadsheet or JSON; one article as PDF or Markdown;
+subscriptions as OPML or CSV; rules to a file you can import again. Settings → Your data
+downloads everything as one ZIP file.
 
 **Keyboard**: `j`/`k` next and previous, `o` open, `m` read/unread, `s` star, `v` open
 original, `f` full text, `i` summarize, `/` search, `a` add, `Shift+A` mark all read,
-`?` help.
+`?` Help & FAQ.
+
+**Help**: the app has a Help & FAQ page (`?`). The same questions and answers are in
+[docs/FAQ.md](docs/FAQ.md).
 
 **Reader apps**: in Reeder, NetNewsWire, ReadKit, FeedMe, Read You and similar apps, add a
 "FreshRSS" or "Google Reader API" account with your Reader address, email and password.

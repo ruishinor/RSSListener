@@ -115,6 +115,12 @@ export function Sidebar({ route, subs, counts, rules, me, onNavigate, onSignOut 
           </button>
         </li>
         <li>
+          <button className={`nav-row ${view("help") ? "active" : ""}`} onClick={() => onNavigate({ view: "help" })}>
+            <span className="glyph">?</span>
+            <span className="label">Help &amp; FAQ</span>
+          </button>
+        </li>
+        <li>
           <button className={`nav-row ${view("settings") ? "active" : ""}`} onClick={() => onNavigate({ view: "settings", tab: "general" })}>
             <span className="glyph">☰</span>
             <span className="label">Settings</span>

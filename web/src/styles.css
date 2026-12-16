@@ -1460,3 +1460,54 @@ video.media {
 label.button {
   cursor: pointer;
 }
+
+/* ─── Help & FAQ ────────────────────────────────────────────────────────── */
+.help {
+  max-width: 820px;
+}
+.help-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0.5em 0 1em;
+}
+.help-toc a {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9em;
+}
+.help-toc a:hover {
+  background: var(--accent-soft);
+}
+.faq-section {
+  margin-bottom: 1.5em;
+  scroll-margin-top: 1em;
+}
+.faq-section h3 {
+  margin: 1em 0 0.4em;
+}
+.faq {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  margin: 6px 0;
+}
+.faq summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+.faq[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+.faq-answer {
+  padding: 4px 14px 10px;
+  line-height: 1.55;
+}
+.faq-answer ul {
+  margin: 0.4em 0 0.8em;
+  padding-left: 1.3em;
+}

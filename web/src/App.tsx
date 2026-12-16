@@ -17,6 +17,7 @@ import {
 import { AddDialog } from "./AddDialog";
 import { ItemList } from "./ItemList";
 import { ExportDialog } from "./Export";
+import { HelpView } from "./Help";
 import { Login } from "./Login";
 import { Reader, type ReaderHandle } from "./Reader";
 import { RuleEditor, RulesView } from "./Rules";
@@ -27,7 +28,7 @@ import { SourcesView } from "./Sources";
 import { SearchHelp } from "./InfoTip";
 import { toast, toastError, Toasts } from "./toast";
 
-export type View = "" | "rules" | "sources" | "settings";
+export type View = "" | "rules" | "sources" | "settings" | "help";
 export interface Route {
   stream: string;
   q: string;
@@ -121,7 +122,6 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
   const [ruleDraft, setRuleDraft] = useState<Partial<Rule> | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [pending, setPending] = useState(outboxSize());
-  const [help, setHelp] = useState(false);
   const readerRef = useRef<ReaderHandle | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const reqId = useRef(0);
@@ -391,8 +391,8 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
         "/": () => searchRef.current?.focus(),
         a: () => setAddOpen(""),
         A: () => void markAllRead(),
-        "?": () => setHelp((h) => !h),
-        Escape: () => (help ? setHelp(false) : route.item ? open(null) : setNavOpen(false)),
+        "?": () => go({ view: route.view === "help" ? "" : "help", item: null }),
+        Escape: () => (route.item ? open(null) : setNavOpen(false)),
       };
       const fn = keys[e.key];
       if (fn) {
@@ -402,7 +402,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [items, selected, move, open, setState, loadItems, refreshMeta, markAllRead, addOpen, ruleDraft, help, route.item]);
+  }, [items, selected, move, open, setState, loadItems, refreshMeta, markAllRead, addOpen, ruleDraft, exportOpen, route.item, route.view, go]);
 
   const title = useMemo(() => streamLabel(route.stream, subs, rules), [route.stream, subs, rules]);
   useEffect(() => {
@@ -477,6 +477,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
       <main className="content">
         {route.view === "rules" && <RulesView rules={rules} onEdit={setRuleDraft} onChanged={refreshMeta} onOpenStream={(s) => go({ view: "", stream: s, q: "", item: null })} />}
         {route.view === "sources" && <SourcesView subs={subs} onChanged={refreshMeta} onOpenStream={(s) => go({ view: "", stream: s, q: "", item: null })} />}
+        {route.view === "help" && <HelpView isAdmin={me.isAdmin} />}
         {route.view === "settings" && <SettingsView me={me} tab={route.tab || "general"} onTab={(tab) => go({ tab }, { replace: true })} onMe={setMe} onSignOut={signOut} />}
         {route.view === "" && (
           <>
@@ -553,52 +554,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
         />
       )}
       {exportOpen && <ExportDialog stream={route.stream} q={route.q} title={title} onClose={() => setExportOpen(false)} />}
-      {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );
 }
 
-function Help({ onClose }: { onClose: () => void }) {
-  const rows: Array<[string, string]> = [
-    ["j / k", "Next / previous article"],
-    ["o, Enter", "Open article"],
-    ["m", "Toggle read"],
-    ["s", "Toggle star"],
-    ["v", "Open original"],
-    ["f", "Load full text"],
-    ["i", "AI summary"],
-    ["r", "Refresh"],
-    ["/", "Search"],
-    ["a", "Add"],
-    ["Shift+A", "Mark all as read"],
-    ["Esc", "Close"],
-  ];
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal small" role="dialog" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
-        <h2>Keyboard shortcuts</h2>
-        <table className="kbd-table">
-          <tbody>
-            {rows.map(([k, v]) => (
-              <tr key={k}>
-                <td>
-                  <kbd>{k}</kbd>
-                </td>
-                <td>{v}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h3>Search syntax</h3>
-        <p className="muted">
-          <code>word</code> <code>"exact phrase"</code> <code>-exclude</code> <code>a OR b</code> <code>(…)</code> <code>title:</code> <code>author:</code> <code>site:</code> <code>feed:</code>{" "}
-          <code>folder:</code> <code>#tag</code> <code>is:unread|starred</code> <code>has:image|audio|video</code> <code>kind:</code> <code>lang:</code> <code>newer:7d</code> <code>after:2024-01-01</code>{" "}
-          <code>/regex/i</code> <code>pre*</code>
-        </p>
-        <div className="actions">
-          <button onClick={onClose}>Close</button>
-        </div>
-      </div>
-    </div>
-  );
-}
