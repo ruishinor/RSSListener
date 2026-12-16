@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { api, formatDuration, isOfflineError, mutate, type ItemDetail, type ItemSummary, type Me } from "./api";
 import { toast, toastError } from "./toast";
+import { InfoTip } from "./InfoTip";
 
 export interface ReaderHandle {
   fullText: () => void;
@@ -45,7 +46,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
   const [error, setError] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [ai, setAi] = useState<Record<string, { content: string; provider: string; model?: string | null }>>({});
+  const [ai, setAi] = useState<Record<string, { content: string; provider: string; providerName?: string; model?: string | null }>>({});
   const [lang, setLang] = useState(me.settings.targetLang ?? (navigator.language || "en").slice(0, 2));
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
         setItem(d);
         setShowFull(!!d.fullHtml);
         const cached: typeof ai = {};
-        for (const e of d.enrichments) if (!cached[e.task]) cached[e.task] = { content: e.content, provider: e.provider, model: e.model };
+        for (const e of d.enrichments) if (!cached[e.task]) cached[e.task] = { content: e.content, provider: e.provider, providerName: e.providerName, model: e.model };
         setAi(cached);
       })
       .catch((e) => alive && setError(isOfflineError(e) ? "This article isn't available offline." : (e as Error).message));
@@ -94,7 +95,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
       if (!item) return;
       setBusy(task);
       try {
-        const r = await api<{ content: string; provider: string; model?: string }>(`/api/items/${item.id}/ai`, { body: { task, force } });
+        const r = await api<{ content: string; provider: string; providerName?: string; model?: string }>(`/api/items/${item.id}/ai`, { body: { task, force } });
         setAi((prev) => ({ ...prev, [task]: r }));
       } catch (e) {
         toastError(e);
@@ -161,8 +162,8 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
           <h1>{view.url ? <a href={view.url} target="_blank" rel="noopener noreferrer">{view.title}</a> : view.title}</h1>
 
           <div className="article-tools">
-            <button onClick={fullText} disabled={busy === "fulltext"} title="Fetch the full article from the website (f)">
-              {busy === "fulltext" ? "Loading…" : view.fullHtml ? (showFull ? "Show feed text" : "Show full text") : "Full text"}
+            <button onClick={fullText} disabled={busy === "fulltext"} title="Get the whole article from the website (f)">
+              {busy === "fulltext" ? "Loading…" : view.fullHtml ? (showFull ? "Show short version" : "Show full text") : "Full text"}
             </button>
             <button onClick={() => runAi("summary", !!ai.summary)} disabled={busy === "summary"} title="Summarize (i)">
               {busy === "summary" ? "Summarizing…" : ai.summary ? "Re-summarize" : "Summarize"}
@@ -192,8 +193,11 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
               <header>
                 <strong>{task === "summary" ? "Summary" : task.startsWith("translate:") ? `Translation (${task.slice(10)})` : task === "transcript" ? "Transcript" : task}</strong>
                 <span className="muted small" title={r.model ?? undefined}>
-                  {r.provider === "extractive" ? "extractive (no AI model)" : r.provider}
+                  {r.providerName ?? r.provider}
                 </span>
+                {r.provider === "extractive" && (
+                  <InfoTip>This summary was made without AI: Reader picked the most important sentences from the article. Set up an AI in Settings → AI for written summaries.</InfoTip>
+                )}
               </header>
               <div className="enrichment-body">{r.content}</div>
             </aside>
@@ -224,15 +228,20 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
                     </button>{" "}
                     <span className="muted small">
                       {r.sourceTitle}
-                      {r.duplicate ? " · duplicate" : ""}
+                      {r.duplicate ? " · same text" : ""}
                     </span>
                   </li>
                 ))}
               </ul>
             </section>
           )}
-          {view.matchedRules.length > 0 && <p className="muted small">Matched: {view.matchedRules.map((r) => r.name).join(", ")}</p>}
-          {view.dedupReason && <p className="muted small">Grouped as {view.dedupReason.replace(/[:-]/g, " ")}</p>}
+          {view.matchedRules.length > 0 && <p className="muted small">Found by: {view.matchedRules.map((r) => r.name).join(", ")}</p>}
+          {view.dedupReason && (
+            <p className="muted small">
+              Shown once with similar articles
+              <InfoTip>Other sites published the same or a very similar story. Reader shows it once and lists the others under “Also covered by”. You can change this per subscription.</InfoTip>
+            </p>
+          )}
         </article>
       </div>
     </section>

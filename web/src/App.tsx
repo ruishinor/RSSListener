@@ -23,6 +23,7 @@ import { SettingsView } from "./Settings";
 import { completeShare } from "./share";
 import { Sidebar } from "./Sidebar";
 import { SourcesView } from "./Sources";
+import { SearchHelp } from "./InfoTip";
 import { toast, toastError, Toasts } from "./toast";
 
 export type View = "" | "rules" | "sources" | "settings";
@@ -181,7 +182,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
       } catch (e) {
         if (id !== reqId.current) return;
         if (reset) setItems([]);
-        setListError(isOfflineError(e) ? "Offline: this list hasn't been cached yet." : (e as Error).message);
+        setListError(isOfflineError(e) ? "You're offline, and this list was not saved on this device yet." : (e as Error).message);
       } finally {
         if (id === reqId.current) setLoading(false);
       }
@@ -443,13 +444,14 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
             name="q"
             key={route.q}
             defaultValue={route.q}
-            placeholder='Search: climate -sports title:"carbon tax" feed:… newer:7d'
+            placeholder="Search articles…"
             aria-label="Search"
             autoComplete="off"
           />
+          <SearchHelp />
         </form>
-        {!online && <span className="badge offline" title="Changes are saved on this device and synced later">Offline{pending ? ` · ${pending} pending` : ""}</span>}
-        {online && pending > 0 && <span className="badge">{pending} to sync</span>}
+        {!online && <span className="badge offline" title="You can keep reading. Your changes are saved on this device and sent when you are back online.">Offline{pending ? ` · ${pending} waiting` : ""}</span>}
+        {online && pending > 0 && <span className="badge">sending {pending} change{pending === 1 ? "" : "s"}…</span>}
         <button className="primary" onClick={() => setAddOpen("")}>
           + Add
         </button>

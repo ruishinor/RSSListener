@@ -86,3 +86,26 @@ export function Hint({ text, children }: { text: ReactNode; children: ReactNode 
     </span>
   );
 }
+
+/** Short, plain-English help for the search language, shared by the search box and rule editor. */
+export function SearchHelp() {
+  return (
+    <InfoTip label="How to search">
+      <p>
+        <code>climate tax</code> finds articles with both words.
+      </p>
+      <p>
+        <code>"climate tax"</code> finds the exact phrase.
+      </p>
+      <p>
+        <code>climate OR weather</code> finds either word. <code>-sports</code> leaves out articles with that word.
+      </p>
+      <p>
+        <code>title:apple</code> looks only in titles. <code>site:bbc.com</code>, <code>folder:Tech</code>, <code>tag:work</code> and <code>is:unread</code> narrow the results.
+      </p>
+      <p>
+        <code>newer:7d</code> means the last 7 days. <code>clim*</code> matches words that start with “clim”.
+      </p>
+    </InfoTip>
+  );
+}

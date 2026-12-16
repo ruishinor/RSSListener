@@ -94,15 +94,15 @@ try {
   await page.keyboard.press("s");
   await page.getByRole("button", { name: "Summarize" }).click();
   await page.locator(".enrichment").waitFor();
-  check("summaries work without any AI model configured", (await page.locator(".enrichment").textContent()).includes("extractive"));
+  check("summaries work without any AI model configured", (await page.locator(".enrichment").textContent()).includes("Built-in summary"));
   await shot(page, "reader");
 
   await page.getByLabel("Search").fill("battery OR heat");
   await page.keyboard.press("Enter");
-  await page.getByText("Save as monitor").waitFor();
+  await page.getByText("Save as alert").waitFor();
   await page.waitForTimeout(300);
   check("search with OR returns matching articles", (await page.locator(".row").count()) === 2);
-  await page.getByText("Save as monitor").click();
+  await page.getByText("Save as alert").click();
   await page.locator(".editor-preview li").first().waitFor();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator(".nav-row", { hasText: "battery OR heat" }).waitFor();

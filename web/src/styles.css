@@ -389,6 +389,8 @@ legend {
 .search {
   flex: 1;
   max-width: 640px;
+  display: flex;
+  align-items: center;
 }
 .search input {
   background: var(--panel-2);

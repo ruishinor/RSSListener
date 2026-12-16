@@ -72,7 +72,7 @@ export interface ItemDetail extends ItemSummary {
   wordCount: number;
   ingestedAt: number;
   relatedItems: Array<{ id: number; title: string; url: string | null; publishedAt: number; sourceTitle: string; duplicate: boolean; reason: string | null }>;
-  enrichments: Array<{ task: string; content: string; provider: string; model: string | null; created_at: number }>;
+  enrichments: Array<{ task: string; content: string; provider: string; providerName?: string; model: string | null; created_at: number }>;
   matchedRules: Array<{ id: number; name: string }>;
 }
 

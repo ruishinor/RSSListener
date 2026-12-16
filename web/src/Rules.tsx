@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, timeAgo, type ItemSummary, type Rule, type RuleAction } from "./api";
 import { toast, toastError } from "./toast";
+import { Hint, InfoTip, SearchHelp } from "./InfoTip";
 
 interface Webhook {
   id: number;
@@ -34,40 +35,46 @@ export function RulesView({ rules, onEdit, onChanged, onOpenStream }: { rules: R
   return (
     <section className="page">
       <div className="page-header">
-        <h2>Rules &amp; monitors</h2>
+        <h2>
+          Rules &amp; alerts
+          <InfoTip>
+            <p>
+              <strong>Alerts</strong> (also called monitors) collect every new article that matches your words into their own list. They can look in your subscriptions or in all public sources on this server.
+            </p>
+            <p>
+              <strong>Rules</strong> do something with new articles from your subscriptions: add a tag, star, mark as read, hide, notify you, get the full text, summarize or translate.
+            </p>
+            <p>When the same story comes from many sites, a rule runs only once for it, so you don't get the same alert many times.</p>
+          </InfoTip>
+        </h2>
         <button className="primary" onClick={() => onEdit({ name: "", query: "", kind: "monitor", scope: "subscriptions", actions: [], enabled: true })}>
           + New
         </button>
       </div>
-      <p className="muted">
-        <strong>Monitors</strong> collect matching articles into their own feed, optionally from every source on this server. <strong>Rules</strong> act on your subscriptions as articles arrive: tag, star, mark
-        read, hide, notify, call webhooks, fetch full text, summarize or translate. Matching runs once per story, so a story syndicated by many outlets triggers one alert.
-      </p>
-      {!rules.length && <div className="empty">No rules yet. Tip: run a search, then use “Save as monitor”.</div>}
+      {!rules.length && <div className="empty">Nothing here yet. Tip: search for something, then choose “Save as alert”.</div>}
       <ul className="cards">
         {rules.map((r) => (
           <li key={r.id} className={`card ${r.enabled ? "" : "disabled"}`}>
             <div className="card-head">
-              <span className="pill">{r.kind === "monitor" ? "Monitor" : "Rule"}</span>
+              <span className="pill">{r.kind === "monitor" ? "Alert" : "Rule"}</span>
               <button className="link strong" onClick={() => onOpenStream(`rule:${r.id}`)}>
                 {r.name}
               </button>
               <span className="spacer" />
-              <label className="toggle" title={r.enabled ? "Enabled" : "Disabled"}>
+              <label className="toggle" title={r.enabled ? "Turned on" : "Turned off"}>
                 <input type="checkbox" checked={r.enabled} onChange={() => toggle(r)} /> On
               </label>
             </div>
             <code className="query">{r.query}</code>
             <div className="muted small">
               {r.kind === "monitor" && (r.scope === "public" ? "All public sources · " : "Your subscriptions · ")}
-              {r.actions.length ? r.actions.map(describeAction).join(", ") : "No actions"} · {r.match_count} match{r.match_count === 1 ? "" : "es"}
+              {r.actions.length ? r.actions.map(describeAction).join(", ") : "Only collects"} · {r.match_count} article{r.match_count === 1 ? "" : "s"} found
               {r.last_matched_at ? ` · last ${timeAgo(r.last_matched_at)} ago` : ""}
             </div>
             <div className="card-actions">
               <button onClick={() => onEdit(r)}>Edit</button>
-              <button onClick={() => apply(r)} title="Apply tag/star/read/hide to articles you already have">
-                Apply to existing
-              </button>
+              <button onClick={() => apply(r)}>Run on older articles</button>
+              <InfoTip>Also add the tag, star, read or hide action to matching articles you already have. Notifications are not sent for older articles.</InfoTip>
               <button className="danger" onClick={() => remove(r)}>
                 Delete
               </button>
@@ -84,17 +91,25 @@ function describeAction(a: RuleAction): string {
     case "tag":
       return `tag #${a.tag}`;
     case "translate":
-      return `translate → ${a.lang}`;
+      return `translate to ${a.lang}`;
     case "webhook":
-      return "webhook";
+      return "send to an app";
     case "email":
-      return "email alert";
+      return "email me";
     case "push":
-      return "push notification";
+      return "notify my devices";
     case "fulltext":
-      return "full text";
+      return "get full text";
+    case "star":
+      return "star";
+    case "read":
+      return "mark as read";
+    case "hide":
+      return "hide";
+    case "summarize":
+      return "summarize";
     default:
-      return a.type;
+      return (a as { type: string }).type;
   }
 }
 
@@ -149,7 +164,7 @@ export function RuleEditor({ draft, onClose, onSaved }: { draft: Partial<Rule>; 
       const body = { name: name.trim() || query.trim(), query, kind, scope: kind === "monitor" ? scope : "subscriptions", actions, enabled: draft.enabled ?? true };
       const r = draft.id ? await api<Rule>(`/api/rules/${draft.id}`, { method: "PATCH", body }) : await api<Rule>("/api/rules", { body: { ...body, applyToExisting: applyExisting } });
       if (draft.id && applyExisting) await api(`/api/rules/${r.id}/apply`, { body: {} });
-      toast(draft.id ? "Saved." : kind === "monitor" ? "Monitor created." : "Rule created.");
+      toast(draft.id ? "Saved." : kind === "monitor" ? "Alert created." : "Rule created.");
       onSaved(r);
     } catch (e) {
       toastError(e);
@@ -161,29 +176,40 @@ export function RuleEditor({ draft, onClose, onSaved }: { draft: Partial<Rule>; 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal wide" role="dialog" aria-label="Edit rule" onClick={(e) => e.stopPropagation()}>
-        <h2>{draft.id ? "Edit" : "New"} {kind === "monitor" ? "monitor" : "rule"}</h2>
+        <h2>{draft.id ? "Edit" : "New"} {kind === "monitor" ? "alert" : "rule"}</h2>
         <div className="editor">
           <div className="editor-form">
             <div className="segmented">
               <button className={kind === "monitor" ? "active" : ""} onClick={() => setKind("monitor")}>
-                Monitor
+                Alert
               </button>
               <button className={kind === "filter" ? "active" : ""} onClick={() => setKind("filter")}>
                 Rule
               </button>
             </div>
+            <InfoTip>
+              <p>
+                <strong>Alert:</strong> collects matching articles into their own list, so you can follow a topic.
+              </p>
+              <p>
+                <strong>Rule:</strong> does something with matching articles from your subscriptions, for example tag them or hide them.
+              </p>
+            </InfoTip>
             <label>
               Name
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Competitor mentions" />
             </label>
             <label>
-              Matches
+              <span className="hint">
+                Find articles with
+                <SearchHelp />
+              </span>
               <textarea rows={3} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'("acme corp" OR acme.com) -jobs newer:30d'} spellCheck={false} />
             </label>
             {previewError && <p className="error small">{previewError}</p>}
             {kind === "monitor" && (
               <label>
-                Look in
+                <Hint text="Look in">“Every public source” also searches sites that other people on this server follow. Nobody can see what you search for.</Hint>
                 <select value={scope} onChange={(e) => setScope(e.target.value as Rule["scope"])}>
                   <option value="subscriptions">My subscriptions</option>
                   <option value="public">Every public source on this server</option>
@@ -203,20 +229,20 @@ export function RuleEditor({ draft, onClose, onSaved }: { draft: Partial<Rule>; 
                 <input type="checkbox" checked={has("read")} onChange={(e) => setAction("read", e.target.checked)} /> Mark as read
               </label>
               <label className="check">
-                <input type="checkbox" checked={has("hide")} onChange={(e) => setAction("hide", e.target.checked)} /> Hide (mute)
+                <input type="checkbox" checked={has("hide")} onChange={(e) => setAction("hide", e.target.checked)} /> Hide it
               </label>
               <label className="check">
-                <input type="checkbox" checked={has("push")} onChange={(e) => setAction("push", e.target.checked)} /> Push notification
-                <span className="muted small"> (enable per device in Settings → This device)</span>
+                <input type="checkbox" checked={has("push")} onChange={(e) => setAction("push", e.target.checked)} /> Notify my phone or computer
+                <InfoTip>Turn on notifications on each device first: Settings → This device.</InfoTip>
               </label>
               <label className="check">
                 <input type="checkbox" checked={has("email")} onChange={(e) => setAction("email", e.target.checked)} /> Email me
               </label>
               <label className="check">
-                <input type="checkbox" checked={has("webhook")} onChange={(e) => setAction("webhook", e.target.checked, { webhookId: webhooks[0]?.id })} disabled={!webhooks.length} /> Call webhook
+                <input type="checkbox" checked={has("webhook")} onChange={(e) => setAction("webhook", e.target.checked, { webhookId: webhooks[0]?.id })} disabled={!webhooks.length} /> Send to another app
                 {has("webhook") && (
                   <select className="inline" value={get("webhook")?.webhookId ?? ""} onChange={(e) => setAction("webhook", true, { webhookId: Number(e.target.value) || undefined })}>
-                    <option value="">All my webhooks</option>
+                    <option value="">All my connected apps</option>
                     {webhooks.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name || w.url}
@@ -224,31 +250,33 @@ export function RuleEditor({ draft, onClose, onSaved }: { draft: Partial<Rule>; 
                     ))}
                   </select>
                 )}
-                {!webhooks.length && <span className="muted small"> (add one in Settings → Webhooks)</span>}
+                <InfoTip>Sends the article to another app or service, for example Slack, Zapier or your own server (a “webhook”). Add one first in Settings → Send to apps.</InfoTip>
               </label>
               <label className="check">
-                <input type="checkbox" checked={has("fulltext")} onChange={(e) => setAction("fulltext", e.target.checked)} /> Fetch full text
+                <input type="checkbox" checked={has("fulltext")} onChange={(e) => setAction("fulltext", e.target.checked)} /> Get the full article text
               </label>
               <label className="check">
                 <input type="checkbox" checked={has("summarize")} onChange={(e) => setAction("summarize", e.target.checked)} /> Summarize
               </label>
               <label className="check">
                 <input type="checkbox" checked={has("translate")} onChange={(e) => setAction("translate", e.target.checked, { lang: get("translate")?.lang ?? "en" })} /> Translate to
-                {has("translate") && <input className="inline" size={3} value={get("translate")?.lang ?? "en"} onChange={(e) => setAction("translate", true, { lang: e.target.value.toLowerCase() })} />}
+                {has("translate") && <input className="inline" size={3} value={get("translate")?.lang ?? "en"} onChange={(e) => setAction("translate", true, { lang: e.target.value.toLowerCase() })} aria-label="Language code" />}
+                {has("translate") && <InfoTip>A two-letter language code: en = English, de = German, es = Spanish, fr = French, ja = Japanese…</InfoTip>}
               </label>
             </fieldset>
             <label className="check">
-              <input type="checkbox" checked={applyExisting} onChange={(e) => setApplyExisting(e.target.checked)} /> Include matching articles I already have (tag/star/read/hide apply to them too)
+              <input type="checkbox" checked={applyExisting} onChange={(e) => setApplyExisting(e.target.checked)} />
+              <Hint text="Include articles I already have">Older matching articles are added too, and get the tag, star, read or hide action. Notifications are only sent for new articles.</Hint>
             </label>
           </div>
           <div className="editor-preview">
-            <h4>Preview · last 14 days</h4>
+            <h4>Example results · last 14 days</h4>
             {!query.trim() ? (
-              <p className="muted small">Type a query to see what it would match.</p>
+              <p className="muted small">Type some words to see what would be found.</p>
             ) : preview ? (
               <>
                 <p className="muted small">
-                  {preview.count} match{preview.count === 1 ? "" : "es"}
+                  {preview.count} article{preview.count === 1 ? "" : "s"} found
                 </p>
                 <ul className="preview-list">
                   {preview.sample.map((i) => (

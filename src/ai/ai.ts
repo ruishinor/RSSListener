@@ -108,6 +108,19 @@ export class Ai {
       : new OpenAICompatProvider(p.id, p.name, p.url!, p.model, p.apiKey, isLocalUrl(p.url!), false);
   }
 
+  /** A readable name for a provider id stored with a result. */
+  providerName(userId: number, id: string): string {
+    if (id === "extractive") return "Built-in summary (no AI)";
+    if (id === "publisher") return "From the publisher";
+    if (id === "transcription") return "Speech to text";
+    if (id.startsWith("server:")) return this.app.cfg.ai.providers.find((p) => p.id === id)?.name ?? "AI on this server";
+    if (id.startsWith("cred:")) {
+      const c = this.app.db.get<{ name: string }>("SELECT name FROM ai_credentials WHERE id=? AND user_id=?", Number(id.slice(5)), userId);
+      return c ? `${c.name} (your key)` : "Your key (removed)";
+    }
+    return id;
+  }
+
   /** Every provider a user can choose from (server ones, then their own), without the built-in one. */
   available(userId: number): AiProvider[] {
     const own = this.app.db.all<CredentialRow>("SELECT * FROM ai_credentials WHERE user_id=? AND provider != 'whisper' ORDER BY id", userId);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, clearLocalData, timeAgo, type Me, type Settings } from "./api";
 import { CopyField } from "./AddDialog";
-import { Hint, InfoTip } from "./InfoTip";
+import { Hint, InfoTip, SearchHelp } from "./InfoTip";
+import { StreamPicker } from "./StreamPicker";
 import { disablePush, enablePush, pushState, type PushState } from "./push";
 import { toast, toastError } from "./toast";
 
@@ -9,10 +10,10 @@ const TABS: Array<[string, string]> = [
   ["general", "General"],
   ["device", "This device"],
   ["ai", "AI"],
-  ["outputs", "Output feeds"],
-  ["webhooks", "Webhooks"],
-  ["digests", "Digests"],
-  ["apps", "Apps & API"],
+  ["digests", "Email summaries"],
+  ["outputs", "Share as a feed"],
+  ["webhooks", "Send to apps"],
+  ["apps", "Other reader apps"],
   ["data", "Your data"],
 ];
 
@@ -66,22 +67,22 @@ function General({ me, save }: { me: Me; save: (p: Settings) => void }) {
         </select>
       </label>
       <label>
-        Duplicate stories
+        <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”. You can also change this for each subscription.</Hint>
         <select value={s.dedup ?? "near"} onChange={(e) => save({ dedup: e.target.value as Settings["dedup"] })}>
-          <option value="near">Hide copies and near-copies (recommended)</option>
-          <option value="exact">Hide exact copies only</option>
-          <option value="off">Show everything</option>
+          <option value="near">Show once, even if worded a bit differently (recommended)</option>
+          <option value="exact">Show once only if exactly the same</option>
+          <option value="off">Always show every copy</option>
         </select>
       </label>
       <label className="check">
-        <input type="checkbox" checked={s.mediaProxy ?? me.features.mediaProxy !== "off"} onChange={(e) => save({ mediaProxy: e.target.checked })} /> Load images and media through this server (hides your IP
-        address from publishers and trackers)
+        <input type="checkbox" checked={s.mediaProxy ?? me.features.mediaProxy !== "off"} onChange={(e) => save({ mediaProxy: e.target.checked })} />
+        <Hint text="Private images">Images and videos are loaded through this server, so websites and trackers cannot see your IP address or when you read.</Hint>
       </label>
       <label className="check">
-        <input type="checkbox" checked={!!s.markReadOnScroll} onChange={(e) => save({ markReadOnScroll: e.target.checked })} /> Mark articles as read when scrolled past
+        <input type="checkbox" checked={!!s.markReadOnScroll} onChange={(e) => save({ markReadOnScroll: e.target.checked })} /> Mark articles as read when I scroll past them
       </label>
       <label>
-        Time zone
+        <Hint text="Time zone">Used for the time of email summaries and for dates. For example Europe/Oslo or America/New_York.</Hint>
         <input defaultValue={s.timezone ?? me.timezone} onBlur={(e) => e.target.value !== (s.timezone ?? me.timezone) && save({ timezone: e.target.value })} placeholder={Intl.DateTimeFormat().resolvedOptions().timeZone} />
       </label>
       <ChangePassword />
@@ -161,32 +162,45 @@ function Device() {
             Install Reader as an app
           </button>
         ) : (
-          <p className="muted">Use your browser's “Install app” or “Add to Home Screen” option. Once installed, Reader appears in the system Share menu, so you can send links and files to it.</p>
+          <p className="muted">
+            In your browser menu, choose “Install app” or “Add to Home Screen”.
+            <InfoTip>After you install it, Reader opens like a normal app and shows up in your phone's Share menu, so you can send links and files to it from other apps.</InfoTip>
+          </p>
         )}
       </div>
       <div className="subform">
         <h4>Notifications</h4>
-        {push === "unsupported" && <p className="muted">This browser doesn't support push notifications{location.protocol !== "https:" ? " (they need HTTPS)" : ""}.</p>}
-        {push === "denied" && <p className="muted">Notifications are blocked for this site in your browser settings.</p>}
-        {push === "unconfigured" && <p className="muted">Push notifications aren't configured on this server.</p>}
+        {push === "unsupported" && (
+          <p className="muted">
+            This browser can't show notifications from Reader.
+            <InfoTip>
+              {location.protocol !== "https:" ? "Notifications need a secure (https://) address. Ask the server owner. " : ""}On iPhone and iPad, install Reader to the Home Screen first.
+            </InfoTip>
+          </p>
+        )}
+        {push === "denied" && <p className="muted">Notifications are blocked for this site. You can allow them in your browser settings.</p>}
+        {push === "unconfigured" && <p className="muted">Notifications are not set up on this server.</p>}
         {push === "off" && (
           <button
             onClick={async () => {
               try {
                 await enablePush();
-                toast("Notifications enabled. Add “Push notification” to a rule or monitor to receive alerts.");
+                toast("Notifications are on. In a rule or alert, choose “Notify my phone or computer”.");
               } catch (e) {
                 toastError(e);
               }
               refresh();
             }}
           >
-            Enable notifications on this device
+            Turn on notifications on this device
           </button>
         )}
         {push === "on" && (
           <>
-            <p className="muted">This device receives alerts from rules and monitors with the “Push notification” action.</p>
+            <p className="muted">
+              Notifications are on for this device.
+              <InfoTip>You get a notification when a rule or alert with “Notify my phone or computer” finds a new article.</InfoTip>
+            </p>
             <div className="row-actions">
               <button onClick={() => api("/api/push/test", { body: {} }).then(() => toast("Test sent."), toastError)}>Send a test</button>
               <button onClick={() => disablePush().then(refresh, toastError)}>Turn off</button>
@@ -205,7 +219,7 @@ function Device() {
               localStorage.setItem("reader-offline", e.target.checked ? "1" : "0");
             }}
           />{" "}
-          Keep recent unread articles available offline (skipped when data saver is on)
+          <Hint text="Keep recent unread articles for offline reading">Reader saves your newest unread articles on this device, so you can read them without internet. This is skipped when your device saves data.</Hint>
         </label>
         {usage && <p className="muted small">{usage}</p>}
         <button
@@ -405,13 +419,19 @@ function Outputs() {
   useEffect(load, [load]);
   return (
     <div className="form-grid">
-      <p className="muted">Publish any stream or search as a feed (RSS, Atom or JSON Feed) for other apps, colleagues or automation. The address is secret: anyone who has it can read the feed.</p>
+      <p>
+        Make a feed from a folder, tag or search, and use it in other apps or share it with others.
+        <InfoTip>
+          <p>You get a private feed address (RSS, Atom or JSON Feed). Paste it into another feed reader, a website, a team tool or an automation.</p>
+          <p>Keep the address secret: anyone who has it can read this feed. Delete the feed to stop it.</p>
+        </InfoTip>
+      </p>
       <ul className="cards">
         {list.map((o) => (
           <li key={o.id} className="card">
             <div className="card-head">
               <strong>{o.name}</strong>
-              <span className="pill">{o.mode}</span>
+              <span className="pill">{o.mode === "full" ? "full text" : "short text and link"}</span>
               <span className="muted small">{[o.stream, o.query].filter(Boolean).join(" · ")}</span>
               <span className="spacer" />
               <button className="link danger" onClick={() => api(`/api/outputs/${o.id}`, { method: "DELETE" }).then(load, toastError)}>
@@ -420,7 +440,7 @@ function Outputs() {
             </div>
             <CopyField value={o.urls.rss} />
             <div className="muted small">
-              Also: <a href={o.urls.atom}>Atom</a> · <a href={o.urls.json}>JSON Feed</a>
+              Other formats: <a href={o.urls.atom}>Atom</a> · <a href={o.urls.json}>JSON Feed</a>
             </div>
           </li>
         ))}
@@ -431,7 +451,7 @@ function Outputs() {
           e.preventDefault();
           const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
           try {
-            await api("/api/outputs", { body: { name: f.name, stream: f.stream || undefined, query: f.query || undefined, mode: f.mode } });
+            await api("/api/outputs", { body: { name: f.name, stream: f.stream && f.stream !== "all" ? f.stream : undefined, query: f.query || undefined, mode: f.mode } });
             e.currentTarget.reset();
             load();
           } catch (err) {
@@ -444,17 +464,20 @@ function Outputs() {
           <input name="name" required placeholder="Team reading list" />
         </label>
         <label>
-          Stream
-          <input name="stream" placeholder="tag:share or folder:Tech" />
+          Articles from
+          <StreamPicker name="stream" />
         </label>
         <label>
-          Search (optional)
+          <span className="hint">
+            Only with these words (optional)
+            <SearchHelp />
+          </span>
           <input name="query" placeholder="kubernetes -jobs" />
         </label>
         <label>
-          Content
+          <Hint text="How much text">“Short text and link” is fairer to the websites that wrote the articles. Use full text only for your own use or if you have permission.</Hint>
           <select name="mode" defaultValue="excerpt">
-            <option value="excerpt">Excerpts with links (respects publishers)</option>
+            <option value="excerpt">Short text and link</option>
             <option value="full">Full text</option>
           </select>
         </label>
@@ -475,6 +498,12 @@ interface Hook {
   lastDeliveryAt: number | null;
 }
 
+const EVENT_LABEL: Record<string, string> = {
+  "rule.matched": "a rule or alert finds an article",
+  "item.new": "any new article arrives",
+  "digest.ready": "an email summary is ready",
+};
+
 function Webhooks() {
   const [list, setList] = useState<Hook[]>([]);
   const [secret, setSecret] = useState<string | null>(null);
@@ -483,14 +512,19 @@ function Webhooks() {
   useEffect(load, [load]);
   return (
     <div className="form-grid">
-      <p className="muted">
-        Send events to Slack, Discord, n8n, Zapier, Home Assistant or your own code. Requests are signed (Standard Webhooks: <code>webhook-id</code>, <code>webhook-timestamp</code>,{" "}
-        <code>webhook-signature</code>) and retried with backoff.
+      <p>
+        Send new articles to other apps, for example Slack, Discord, Microsoft Teams, Zapier, n8n or Home Assistant.
+        <InfoTip>
+          <p>The other app gives you an address (often called a “webhook URL”). Paste it here. Reader then sends articles to that address.</p>
+          <p>If the other app is down, Reader tries again later.</p>
+          <p>For developers: requests follow the Standard Webhooks format and are signed with a secret (headers <code>webhook-id</code>, <code>webhook-timestamp</code>, <code>webhook-signature</code>).</p>
+        </InfoTip>
       </p>
       {secret && (
         <div className="notice">
           <p>
-            <strong>Signing secret</strong>: copy it now, it won't be shown again.
+            <strong>Secret key</strong>: copy it now, it will not be shown again.
+            <InfoTip>The receiving app can use this key to check that messages really come from Reader. Many apps don't need it.</InfoTip>
           </p>
           <CopyField value={secret} />
         </div>
@@ -499,7 +533,7 @@ function Webhooks() {
         {list.map((h) => (
           <li key={h.id} className={`card ${h.enabled ? "" : "disabled"}`}>
             <div className="card-head">
-              <strong>{h.name || "Webhook"}</strong>
+              <strong>{h.name || "Connected app"}</strong>
               <span className="muted small ellipsis">{h.url}</span>
               <span className="spacer" />
               <label className="toggle">
@@ -507,14 +541,14 @@ function Webhooks() {
               </label>
             </div>
             <div className="muted small">
-              {h.events.length ? h.events.join(", ") : "all events"}
-              {h.lastDeliveryAt ? ` · last ${timeAgo(h.lastDeliveryAt)} ago (HTTP ${h.lastStatus ?? "error"})` : ""}
-              {h.failureCount ? ` · ${h.failureCount} failures in a row` : ""}
+              {h.events.length ? h.events.map((e) => EVENT_LABEL[e] ?? e).join(", ") : "everything"}
+              {h.lastDeliveryAt ? ` · last sent ${timeAgo(h.lastDeliveryAt)} ago${h.lastStatus && h.lastStatus < 300 ? "" : " (failed)"}` : ""}
+              {h.failureCount ? ` · failed ${h.failureCount} time${h.failureCount === 1 ? "" : "s"} in a row` : ""}
             </div>
             <div className="card-actions">
-              <button onClick={() => api(`/api/webhooks/${h.id}/test`, { body: {} }).then(() => toast("Test queued."), toastError)}>Send test</button>
-              <button onClick={() => api<(typeof deliveries)[number]>(`/api/webhooks/${h.id}/deliveries`).then((d) => setDeliveries({ ...deliveries, [h.id]: d }), toastError)}>Recent deliveries</button>
-              <button className="danger" onClick={() => confirm("Delete this webhook?") && api(`/api/webhooks/${h.id}`, { method: "DELETE" }).then(load, toastError)}>
+              <button onClick={() => api(`/api/webhooks/${h.id}/test`, { body: {} }).then(() => toast("Test sent."), toastError)}>Send a test</button>
+              <button onClick={() => api<(typeof deliveries)[number]>(`/api/webhooks/${h.id}/deliveries`).then((d) => setDeliveries({ ...deliveries, [h.id]: d }), toastError)}>Show history</button>
+              <button className="danger" onClick={() => confirm("Remove this connection?") && api(`/api/webhooks/${h.id}`, { method: "DELETE" }).then(load, toastError)}>
                 Delete
               </button>
             </div>
@@ -524,15 +558,15 @@ function Webhooks() {
                   {deliveries[h.id].map((d) => (
                     <tr key={d.id}>
                       <td>{timeAgo(d.created_at)}</td>
-                      <td>{d.event}</td>
-                      <td>{d.status}</td>
+                      <td>{EVENT_LABEL[d.event] ?? d.event}</td>
+                      <td>{d.status === "delivered" ? "sent" : d.status}</td>
                       <td>{d.response_code ?? d.last_error ?? ""}</td>
                       <td>{d.attempts} tries</td>
                     </tr>
                   ))}
                   {!deliveries[h.id].length && (
                     <tr>
-                      <td className="muted">No deliveries yet.</td>
+                      <td className="muted">Nothing sent yet.</td>
                     </tr>
                   )}
                 </tbody>
@@ -562,18 +596,18 @@ function Webhooks() {
           <input name="name" placeholder="Slack #news" />
         </label>
         <label>
-          URL
+          <Hint text="Address (URL)">The webhook address from the other app. In Slack, for example: Apps → Incoming Webhooks.</Hint>
           <input name="url" type="url" required placeholder="https://hooks.example.com/…" />
         </label>
         <fieldset className="span2">
-          <legend>Events</legend>
-          {["rule.matched", "item.new", "digest.ready"].map((ev) => (
+          <legend>Send when</legend>
+          {Object.entries(EVENT_LABEL).map(([ev, label]) => (
             <label key={ev} className="check inline">
-              <input type="checkbox" name="events" value={ev} defaultChecked={ev === "rule.matched"} /> {ev}
+              <input type="checkbox" name="events" value={ev} defaultChecked={ev === "rule.matched"} /> {label}
             </label>
           ))}
         </fieldset>
-        <button className="primary">Add webhook</button>
+        <button className="primary">Connect</button>
       </form>
     </div>
   );
@@ -606,13 +640,16 @@ function Digests({ me }: { me: Me }) {
   useEffect(load, [load]);
   return (
     <div className="form-grid">
-      <p className="muted">Get a scheduled email with what's new in a stream or search, optionally with an AI overview that groups the same story from different sources.</p>
+      <p>
+        Get an email with the newest articles, at a time you choose.
+        <InfoTip>You can add a short AI overview at the top. It groups the same story from different sites and tells you what is new.</InfoTip>
+      </p>
       <ul className="cards">
         {list.map((d) => (
           <li key={d.id} className="card">
             <div className="card-head">
               <strong>{d.name}</strong>
-              <span className="pill">{CRON_PRESETS.find(([c]) => c === d.cron)?.[1] ?? d.cron}</span>
+              <span className="pill">{CRON_PRESETS.find(([c]) => c === d.cron)?.[1] ?? `custom: ${d.cron}`}</span>
               {d.ai ? <span className="pill">AI overview</span> : null}
               <span className="spacer" />
               <button onClick={() => api(`/api/digests/${d.id}/send`, { body: {} }).then(() => (toast("Sent."), load()), toastError)}>Send now</button>
@@ -621,7 +658,7 @@ function Digests({ me }: { me: Me }) {
               </button>
             </div>
             <div className="muted small">
-              {[d.stream, d.query].filter(Boolean).join(" · ") || "all"} → {d.email ?? me.email} · {d.timezone}
+              {[d.stream === "all" ? "All articles" : d.stream, d.query].filter(Boolean).join(" · ") || "All articles"} → {d.email ?? me.email} · {d.timezone}
               {d.next_run_at ? ` · next ${new Date(d.next_run_at).toLocaleString()}` : ""}
             </div>
           </li>
@@ -655,12 +692,18 @@ function Digests({ me }: { me: Me }) {
                 {l}
               </option>
             ))}
-            <option value="custom">Custom (cron)</option>
+            <option value="custom">Other time…</option>
           </select>
         </label>
         {!CRON_PRESETS.some(([c]) => c === cron) && (
           <label>
-            Cron expression
+            <Hint text="Custom time">
+              <p>Five values: minute, hour, day of month, month, day of week. A * means “every”.</p>
+              <p>
+                <code>0 9 * * *</code> = every day at 9:00. <code>30 18 * * 5</code> = Fridays at 18:30. <code>0 8 1 * *</code> = the 1st of every month at 8:00.
+              </p>
+              <p>This format is called “cron”.</p>
+            </Hint>
             <input value={cron} onChange={(e) => setCron(e.target.value)} />
           </label>
         )}
@@ -669,11 +712,14 @@ function Digests({ me }: { me: Me }) {
           <input name="timezone" defaultValue={me.settings.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} />
         </label>
         <label>
-          Stream
-          <input name="stream" placeholder="all, folder:News, tag:work" />
+          Articles from
+          <StreamPicker name="stream" />
         </label>
         <label>
-          Search (optional)
+          <span className="hint">
+            Only with these words (optional)
+            <SearchHelp />
+          </span>
           <input name="query" placeholder="climate OR energy" />
         </label>
         <label>
@@ -681,9 +727,10 @@ function Digests({ me }: { me: Me }) {
           <input name="email" type="email" placeholder={me.email} />
         </label>
         <label className="check">
-          <input type="checkbox" name="ai" /> Add an AI overview
+          <input type="checkbox" name="ai" />
+          <Hint text="Add a short AI overview">Uses the AI you chose in Settings → AI. Without AI, the email lists the articles only.</Hint>
         </label>
-        <button className="primary">Create digest</button>
+        <button className="primary">Create email summary</button>
       </form>
     </div>
   );
@@ -697,21 +744,26 @@ function Apps({ me }: { me: Me }) {
   return (
     <div className="form-grid">
       <div className="subform">
-        <h4>Mobile and desktop reader apps</h4>
+        <h4>Use Reader with another reading app</h4>
         <p className="muted">
-          Apps that support the Google Reader API (Reeder, NetNewsWire, ReadKit, FeedMe, Read You, FluentReader…) can sync with Reader. Choose “FreshRSS” or “Google Reader API” in the app, use this server
-          address and your email and password:
+          In the app, add an account of type “FreshRSS” or “Google Reader API”. Use this address with your email and password:
+          <InfoTip>Works with apps such as Reeder, NetNewsWire, ReadKit, FeedMe, Read You and FluentReader. What you read, star and tag stays in sync everywhere.</InfoTip>
         </p>
         <CopyField value={location.origin} />
       </div>
       <div className="subform">
-        <h4>API tokens</h4>
-        <p className="muted">
-          For scripts and integrations. Send as <code>Authorization: Bearer …</code> to <code>{location.origin}/api/…</code>.
-        </p>
+        <h4>
+          Access keys for scripts
+          <InfoTip>
+            <p>For developers and automation tools. A key lets a program use your account without your password. You can remove a key at any time.</p>
+            <p>
+              Send it as <code>Authorization: Bearer …</code> to <code>{location.origin}/api/…</code>. See docs/API.md.
+            </p>
+          </InfoTip>
+        </h4>
         {fresh && (
           <div className="notice">
-            <p>Copy this token now; it won't be shown again.</p>
+            <p>Copy this key now. It will not be shown again.</p>
             <CopyField value={fresh} />
           </div>
         )}
@@ -723,7 +775,7 @@ function Apps({ me }: { me: Me }) {
                 created {timeAgo(t.created_at)} ago{t.last_used_at ? `, used ${timeAgo(t.last_used_at)} ago` : ", never used"}
               </span>{" "}
               <button className="link danger" onClick={() => api(`/api/tokens/${t.id}`, { method: "DELETE" }).then(load, toastError)}>
-                Revoke
+                Remove
               </button>
             </li>
           ))}
@@ -743,8 +795,8 @@ function Apps({ me }: { me: Me }) {
             }
           }}
         >
-          <input name="name" required placeholder="Token name" />
-          <button>Create token</button>
+          <input name="name" required placeholder="Name, for example “Home server”" aria-label="Key name" />
+          <button>Create key</button>
         </form>
       </div>
       <div className="subform">
@@ -813,11 +865,14 @@ function Admin() {
       <div className="subform">
         <h4>Server</h4>
         <pre className="code">{stats ? JSON.stringify(stats, null, 2) : "…"}</pre>
-        <button onClick={() => api<Record<string, number>>("/api/admin/retention", { body: {} }).then((r) => toast(`Retention ran: ${JSON.stringify(r)}`), toastError)}>Run retention now</button>
+        <button onClick={() => api<Record<string, number>>("/api/admin/retention", { body: {} }).then((r) => toast(`Clean-up done: ${JSON.stringify(r)}`), toastError)}>Clean up old data now</button>
+        <InfoTip>Removes old read articles and expired files now, instead of waiting for the nightly clean-up. Starred and tagged articles are always kept.</InfoTip>
       </div>
       <div className="subform">
-        <h4>Blocklist and takedowns</h4>
-        <p className="muted">Blocks a domain or URL prefix for everyone: matching sources stop updating and their stored articles are removed.</p>
+        <h4>
+          Blocked sites
+          <InfoTip>Block a website for everyone on this server, for example after a legal takedown request. Its subscriptions stop updating and its stored articles are deleted.</InfoTip>
+        </h4>
         <ul className="plain">
           {blocked.map((b) => (
             <li key={b.id}>
@@ -844,7 +899,7 @@ function Admin() {
             }
           }}
         >
-          <input name="pattern" required placeholder="example.com" />
+          <input name="pattern" required placeholder="example.com" aria-label="Site or address" />
           <input name="reason" placeholder="Reason (e.g. DMCA notice #123)" />
           <button className="danger">Block</button>
         </form>

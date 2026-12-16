@@ -2,8 +2,17 @@ import { useMemo, useState } from "react";
 import { api, timeAgo, type Subscription } from "./api";
 import { CopyField } from "./AddDialog";
 import { toast, toastError } from "./toast";
+import { Hint, InfoTip } from "./InfoTip";
 
 const STATUS_ORDER: Record<string, number> = { dead: 0, error: 1, blocked: 2, active: 3, merged: 4 };
+const STATUS_LABEL: Record<string, [string, string]> = {
+  active: ["Working", "Reader gets new articles from this source without problems."],
+  error: ["Having problems", "The last checks failed. Reader keeps trying and waits a bit longer each time. Often this fixes itself."],
+  dead: ["Not working", "This source failed for a long time. It may have moved or closed. Try opening the site, or remove it."],
+  blocked: ["Blocked", "The site does not allow automatic reading (robots.txt), or it blocked the server. Reader respects this."],
+  merged: ["Moved", "The source moved to a new address and was joined with it."],
+};
+const KIND_LABEL: Record<string, string> = { feed: "Feed", webpage: "Web page", bluesky: "Bluesky", email: "Newsletter", push: "From an app", upload: "Uploads", saved: "Saved pages" };
 
 function interval(s: number): string {
   if (!s) return "–";
@@ -26,7 +35,7 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
 
   const refresh = async (s: Subscription) => {
     await api(`/api/subscriptions/${s.id}/refresh`, { body: {} }).catch(toastError);
-    toast(`Refreshing ${s.title}…`);
+    toast(`Checking ${s.title} for new articles…`);
     setTimeout(onChanged, 3000);
   };
   const unsubscribe = async (s: Subscription) => {
@@ -38,11 +47,18 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
   return (
     <section className="page">
       <div className="page-header">
-        <h2>Sources &amp; health</h2>
+        <h2>
+          Subscriptions
+          <InfoTip>
+            <p>Reader checks busy sources often and quiet ones less often, to save work for you and for the websites.</p>
+            <p>Some sites tell Reader right away when they publish (marked “instant”). These update within seconds.</p>
+          </InfoTip>
+        </h2>
         <input className="filter" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter sources" />
       </div>
       <p className="muted">
-        {subs.length} sources{broken ? `, ${broken} need attention` : ""}. Busy sources are checked more often; quiet ones back off. Sources that support real-time push (WebSub) are updated instantly.
+        {subs.length} subscription{subs.length === 1 ? "" : "s"}
+        {broken ? ` · ${broken} need${broken === 1 ? "s" : ""} attention` : ""}
       </p>
       <div className="table-wrap">
         <table className="table">
@@ -63,27 +79,28 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
                     {s.title}
                   </button>
                   <div className="muted small ellipsis" title={s.url}>
-                    {s.kind} · {s.folder ?? "no folder"} · {s.url}
+                    {KIND_LABEL[s.kind] ?? s.kind} · {s.folder ?? "no folder"} · {s.url}
                   </div>
                   {s.health.lastError && s.health.status !== "active" && <div className="error small">{s.health.lastError}</div>}
                 </td>
                 <td>
-                  <span className={`status ${s.health.status}`}>{s.health.status}</span>
-                  {s.health.websub === "active" && <span className="pill">push</span>}
-                  {s.health.errorCount > 0 && <div className="muted small">{s.health.errorCount} failures</div>}
+                  <span className={`status ${s.health.status}`}>{STATUS_LABEL[s.health.status]?.[0] ?? s.health.status}</span>
+                  {STATUS_LABEL[s.health.status] && <InfoTip>{STATUS_LABEL[s.health.status][1]}</InfoTip>}
+                  {s.health.websub === "active" && <span className="pill">instant</span>}
+                  {s.health.errorCount > 0 && <div className="muted small">failed {s.health.errorCount} time{s.health.errorCount === 1 ? "" : "s"}</div>}
                 </td>
-                <td>{["feed", "webpage", "bluesky"].includes(s.kind) ? `${interval(s.health.intervalS)} · ${s.health.tier}` : "on arrival"}</td>
+                <td>{["feed", "webpage", "bluesky"].includes(s.kind) ? interval(s.health.intervalS) : "when it arrives"}</td>
                 <td>{s.health.lastSuccessAt ? `${timeAgo(s.health.lastSuccessAt)} ago` : "never"}</td>
                 <td className="nowrap">
                   {["feed", "webpage", "bluesky"].includes(s.kind) && (
-                    <button className="icon-btn" title="Refresh now" onClick={() => refresh(s)}>
+                    <button className="icon-btn" title="Check now" aria-label="Check now" onClick={() => refresh(s)}>
                       ↻
                     </button>
                   )}
-                  <button className="icon-btn" title="Edit" onClick={() => setEditing(s)}>
+                  <button className="icon-btn" title="Edit" aria-label="Edit" onClick={() => setEditing(s)}>
                     ✎
                   </button>
-                  <button className="icon-btn danger" title="Unsubscribe" onClick={() => unsubscribe(s)}>
+                  <button className="icon-btn danger" title="Unsubscribe" aria-label="Unsubscribe" onClick={() => unsubscribe(s)}>
                     ✕
                   </button>
                 </td>
@@ -140,20 +157,23 @@ function EditSubscription({ sub, onClose, onSaved }: { sub: Subscription; onClos
           <input name="folder" defaultValue={sub.folder ?? ""} />
         </label>
         <label>
-          Duplicates
+          <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”.</Hint>
           <select name="dedup" defaultValue={sub.options.dedup ?? ""}>
             <option value="">Use my default</option>
-            <option value="near">Hide near-duplicates</option>
-            <option value="exact">Hide exact duplicates only</option>
-            <option value="off">Show everything</option>
+            <option value="near">Show once, even if worded a bit differently</option>
+            <option value="exact">Show once only if exactly the same</option>
+            <option value="off">Always show every copy</option>
           </select>
         </label>
         <label className="check">
-          <input type="checkbox" name="fullText" defaultChecked={!!sub.options.fullText} /> Fetch full article text automatically
+          <input type="checkbox" name="fullText" defaultChecked={!!sub.options.fullText} />
+          <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, Reader downloads the full text from the website for you.</Hint>
         </label>
         {sub.pushUrl && (
           <>
-            <p className="muted small">Push endpoint</p>
+            <p className="muted small">
+              <Hint text="Address for other apps">Apps and scripts send new items to this private address. Keep it secret: anyone with it can add items here.</Hint>
+            </p>
             <CopyField value={sub.pushUrl} />
           </>
         )}

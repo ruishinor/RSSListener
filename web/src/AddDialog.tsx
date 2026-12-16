@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Me, type SourceOption } from "./api";
 import { toast, toastError } from "./toast";
+import { Hint, InfoTip } from "./InfoTip";
 
 type Tab = "subscribe" | "save" | "upload" | "newsletter" | "push" | "opml";
 
@@ -18,6 +19,12 @@ const KIND_INFO: Record<string, string> = {
   bluesky: "Bluesky",
 };
 
+const MODE_INFO: Record<string, [string, string]> = {
+  auto: ["finds new articles", "Reader looks at the page and finds its list of articles by itself. New articles show up like posts from a feed."],
+  selectors: ["you pick the parts", "You tell Reader which parts of the page are the articles, titles and links. Use this when finding them by itself does not work."],
+  change: ["alerts on changes", "Reader checks the page and tells you when its text changes, for example a price, a stock status or a job list."],
+};
+
 export function AddDialog({ me, initial, folders, onClose, onDone }: Props) {
   const [tab, setTab] = useState<Tab>("subscribe");
   useEffect(() => {
@@ -28,11 +35,11 @@ export function AddDialog({ me, initial, folders, onClose, onDone }: Props) {
 
   const tabs: Array<[Tab, string]> = [
     ["subscribe", "Subscribe"],
-    ["save", "Read later"],
-    ["upload", "Upload"],
+    ["save", "Save a page"],
+    ["upload", "Upload files"],
     ["newsletter", "Newsletters"],
-    ["push", "Push / webhook in"],
-    ["opml", "Import OPML"],
+    ["push", "From other apps"],
+    ["opml", "Move from another reader"],
   ];
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -55,6 +62,8 @@ export function AddDialog({ me, initial, folders, onClose, onDone }: Props) {
   );
 }
 
+const SELECTOR_LABELS: Record<string, string> = { item: "Each article", title: "Title", link: "Link", date: "Date", content: "Text" };
+
 function Subscribe({ initial, folders, me, onDone }: { initial: string; folders: string[]; me: Me; onDone: (s?: string) => void }) {
   const [url, setUrl] = useState(initial);
   const [options, setOptions] = useState<SourceOption[] | null>(null);
@@ -74,7 +83,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
     try {
       const r = await api<{ options: SourceOption[] }>("/api/discover", { body: { url: value.trim() } });
       setOptions(r.options);
-      if (!r.options.length) setError("No feed or usable content found at that address.");
+      if (!r.options.length) setError("Nothing to follow was found at that address. Check the address, or try the site's home page.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -90,7 +99,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
     const config: Record<string, unknown> = { ...(o.config ?? {}) };
     if (o.kind === "webpage" && config.mode === "selectors") {
       const sel = Object.fromEntries(Object.entries(selectors).filter(([, v]) => v.trim()));
-      if (!sel.item) return toast("A CSS selector for each item is required.", { kind: "error" });
+      if (!sel.item) return toast("Please fill in “Each article”.", { kind: "error" });
       config.selectors = sel;
     }
     if (o.kind === "webpage" && config.mode === "change") {
@@ -123,7 +132,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
         <input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="Website, feed, YouTube/Reddit/GitHub/Mastodon/Bluesky/Telegram/podcast URL"
+          placeholder="Address of a website, feed, YouTube channel, podcast…"
           aria-label="Address"
           autoFocus
           inputMode="url"
@@ -133,9 +142,11 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
         </button>
       </form>
       <p className="muted small">
-        Pages without a feed can be followed by auto-detecting their article list, with CSS selectors, or by watching for changes.
-        {me.features.browserRendering ? " JavaScript-heavy pages can be rendered in a headless browser." : ""}
-        {me.features.bridges.rsshub || me.features.bridges.rssBridge ? " Closed platforms go through the configured bridge." : ""}
+        <Hint text="What can I follow?">
+          <p>Almost anything with an address: blogs and news sites, YouTube channels, podcasts, Reddit, GitHub, Mastodon, Bluesky, Telegram channels and more.</p>
+          <p>Sites without a feed also work. Reader can find the list of articles on the page, or tell you when the page changes.</p>
+          {me.features.bridges.rsshub || me.features.bridges.rssBridge ? <p>Some closed platforms are followed through a helper service set up on this server.</p> : null}
+        </Hint>
       </p>
       {error && <p className="error">{error}</p>}
       {options && options.length > 0 && (
@@ -151,17 +162,18 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
               </datalist>
             </label>
             <label>
-              Duplicates
+              <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”.</Hint>
               <select value={dedup} onChange={(e) => setDedup(e.target.value)}>
-                <option value="">Default ({me.settings.dedup ?? "near"})</option>
-                <option value="near">Hide near-duplicates</option>
-                <option value="exact">Hide exact duplicates only</option>
-                <option value="off">Show everything</option>
+                <option value="">Use my default</option>
+                <option value="near">Show once, even if worded a bit differently</option>
+                <option value="exact">Show once only if exactly the same</option>
+                <option value="off">Always show every copy</option>
               </select>
             </label>
           </div>
           <label className="check">
-            <input type="checkbox" checked={fullText} onChange={(e) => setFullText(e.target.checked)} /> Fetch full article text automatically
+            <input type="checkbox" checked={fullText} onChange={(e) => setFullText(e.target.checked)} />
+            <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, Reader downloads the full text from the website for you.</Hint>
           </label>
           <ul className="options">
             {options.map((o, i) => {
@@ -172,15 +184,23 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
                     <strong>{o.title || o.url}</strong>{" "}
                     <span className="pill">
                       {KIND_INFO[o.kind] ?? o.kind}
-                      {mode && o.kind === "webpage" ? ` · ${mode}` : ""}
+                      {mode && o.kind === "webpage" ? ` · ${MODE_INFO[mode]?.[0] ?? mode}` : ""}
                     </span>
+                    {mode && o.kind === "webpage" && MODE_INFO[mode] && <InfoTip>{MODE_INFO[mode][1]}</InfoTip>}
                     <div className="muted small ellipsis">{o.url}</div>
                     {o.note && <div className="muted small">{o.note}</div>}
                     {o.kind === "webpage" && mode === "selectors" && (
                       <div className="grid2 tight">
+                        <p className="span2 muted small">
+                          <Hint text="How to fill this in">
+                            <p>Each box takes a CSS selector: a short code that points at a part of the page, like <code>article</code> or <code>.post h2</code>.</p>
+                            <p>To find one: right-click the part in your browser, choose “Inspect”, and look at its tag and class name.</p>
+                            <p>Only “Each article” is needed. The others are found inside each article. Add <code>@href</code> to read a link address.</p>
+                          </Hint>
+                        </p>
                         {(Object.keys(selectors) as Array<keyof typeof selectors>).map((k) => (
                           <label key={k}>
-                            {k}
+                            {SELECTOR_LABELS[k]}
                             <input value={selectors[k]} onChange={(e) => setSelectors({ ...selectors, [k]: e.target.value })} placeholder={k === "item" ? "article.post" : k === "link" ? "a@href" : ""} />
                           </label>
                         ))}
@@ -189,27 +209,32 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
                     {o.kind === "webpage" && mode === "change" && (
                       <div className="grid2 tight">
                         <label>
-                          Watch only (CSS selector)
+                          <Hint text="Watch only this part (optional)">A CSS selector for the part of the page to watch, like <code>#price</code>. Leave it empty to watch the whole page.</Hint>
                           <input value={change.changeSelector} onChange={(e) => setChange({ ...change, changeSelector: e.target.value })} placeholder="#price" />
                         </label>
                         <label>
-                          Minimum change (characters)
+                          <Hint text="Ignore small changes">Only tell me when at least this many characters change. This helps with pages that change a little all the time.</Hint>
                           <input type="number" min={0} value={change.minChange} onChange={(e) => setChange({ ...change, minChange: e.target.value })} placeholder="1" />
                         </label>
                         <label className="span2">
-                          Ignore lines matching (regex, one per line)
+                          <Hint text="Ignore lines like these (optional)">
+                            <p>One pattern per line. Lines that match are not counted as changes, for example a clock or a visitor counter.</p>
+                            <p>Patterns are regular expressions: <code>\d+</code> means “any number”.</p>
+                          </Hint>
                           <textarea rows={2} value={change.ignore} onChange={(e) => setChange({ ...change, ignore: e.target.value })} placeholder={"Updated \\d+ minutes ago"} />
                         </label>
                       </div>
                     )}
                     {o.kind === "webpage" && me.features.browserRendering && (
                       <label className="check small">
-                        <input type="checkbox" checked={change.render} onChange={(e) => setChange({ ...change, render: e.target.checked })} /> Render with a browser (slower)
+                        <input type="checkbox" checked={change.render} onChange={(e) => setChange({ ...change, render: e.target.checked })} />
+                        <Hint text="Open the page in a real browser (slower)">Some sites only show their content after running scripts. Turn this on if the page looks empty or is missing parts. It takes more time and server power.</Hint>
                       </label>
                     )}
                     {o.kind === "webpage" && mode === "change" && change.render && (
                       <label className="check small">
-                        <input type="checkbox" checked={change.visual} onChange={(e) => setChange({ ...change, visual: e.target.checked })} /> Also compare screenshots (visual changes)
+                        <input type="checkbox" checked={change.visual} onChange={(e) => setChange({ ...change, visual: e.target.checked })} />
+                        <Hint text="Also compare how the page looks">Reader takes a picture of the page each time and tells you when it looks different, even if the text is the same.</Hint>
                       </label>
                     )}
                   </div>
@@ -246,7 +271,13 @@ function SaveLater({ onDone }: { onDone: (s?: string) => void }) {
         }
       }}
     >
-      <p className="muted">Save any page. The article is extracted and kept, even if the page changes or disappears. On a phone, install Reader and use the system Share menu.</p>
+      <p>
+        Save an article to read later.
+        <InfoTip>
+          <p>Reader keeps a clean copy of the article, so you can still read it if the page changes or is deleted.</p>
+          <p>On a phone: install Reader (“Add to Home Screen”), then use your phone's Share button in any app and pick Reader.</p>
+        </InfoTip>
+      </p>
       <div className="row-form">
         <input name="url" type="url" required placeholder="https://…" autoFocus aria-label="Page address" />
         <button className="primary" disabled={busy}>
@@ -292,11 +323,15 @@ function Upload({ onDone }: { onDone: (s?: string) => void }) {
         }}
       >
         <input type="file" multiple hidden accept=".pdf,.eml,.md,.markdown,.html,.htm,.txt,.xml,.rss,.atom,.json,.opml" onChange={(e) => e.target.files && send(e.target.files)} />
-        {busy ? "Processing…" : "Drop files here or click to choose: PDF, email (.eml), Markdown, HTML, text, feed or OPML files"}
+        {busy ? "Working…" : "Drop files here, or click to choose them"}
       </label>
       <label className="check">
-        <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Keep the original file (by default only the extracted text is kept)
+        <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+        <Hint text="Keep the original file">Normally Reader keeps only the text from the file and deletes the file itself. Turn this on to keep the file too, so you can download it again.</Hint>
       </label>
+      <p className="muted small">
+        <Hint text="Which files work?">PDF documents, saved emails (.eml), web pages (.html), Markdown and text files, and feed files. A subscription list (.opml) from another reader is imported as subscriptions.</Hint>
+      </p>
     </div>
   );
 }
@@ -304,11 +339,15 @@ function Upload({ onDone }: { onDone: (s?: string) => void }) {
 function Newsletter({ me }: { me: Me }) {
   return (
     <div className="tab-body">
-      <p>Subscribe to newsletters with this private address. Each sender becomes its own feed in the “Newsletters” folder.</p>
-      <CopyField value={me.inboundAddress} />
-      <p className="muted small">
-        Use plus-addressing to sort: <code>{me.inboundAddress.replace("@", "+tech@")}</code> files mail into a “tech” folder. Tracking pixels are removed, links are cleaned, and unsubscribe links are kept.
+      <p>
+        Sign up for newsletters with this private email address. They arrive here instead of your inbox.
+        <InfoTip>
+          <p>Each sender gets its own place in the “Newsletters” folder.</p>
+          <p>To sort into a folder, add “+folder name” before the @. For example <code>{me.inboundAddress.replace("@", "+tech@")}</code> goes into a folder called “tech”.</p>
+          <p>Hidden trackers are removed and links are cleaned. Unsubscribe links still work.</p>
+        </InfoTip>
       </p>
+      <CopyField value={me.inboundAddress} />
     </div>
   );
 }
@@ -329,7 +368,13 @@ function Push({ folders }: { folders: string[] }) {
         }
       }}
     >
-      <p className="muted">Create a private endpoint that accepts items from scripts, IFTTT/Zapier/n8n, monitoring tools or CI. POST RSS/Atom, JSON Feed, or JSON like <code>{`{"title":"…","url":"…","body":"…"}`}</code>.</p>
+      <p>
+        Get a private address that other apps can send messages to. They show up here like articles.
+        <InfoTip>
+          <p>Works with automation tools (Zapier, IFTTT, n8n, Make), your own scripts, server alerts and build tools.</p>
+          <p>For developers: send an HTTP POST with a feed (RSS, Atom, JSON Feed) or simple JSON like <code>{`{"title":"…","url":"…","body":"…"}`}</code>. This is often called a “webhook”.</p>
+        </InfoTip>
+      </p>
       {result ? (
         <>
           <CopyField value={result} />
@@ -350,7 +395,7 @@ function Push({ folders }: { folders: string[] }) {
               ))}
             </datalist>
           </label>
-          <button className="primary">Create endpoint</button>
+          <button className="primary">Create address</button>
         </div>
       )}
     </form>
@@ -361,7 +406,13 @@ function Opml({ onDone }: { onDone: (s?: string) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="tab-body">
-      <p className="muted">Import subscriptions exported from another reader (Inoreader, Feedly, Miniflux, FreshRSS, NetNewsWire…). Folders are kept.</p>
+      <p>
+        Bring your subscriptions from another reader. Your folders are kept.
+        <InfoTip>
+          <p>In your old reader (Inoreader, Feedly, Miniflux, FreshRSS, NetNewsWire…), look for “Export” or “OPML”. You get a file that ends in .opml or .xml. Choose that file here.</p>
+          <p>OPML is the standard file format for a list of subscriptions.</p>
+        </InfoTip>
+      </p>
       <input
         type="file"
         accept=".opml,.xml,text/x-opml,text/xml"

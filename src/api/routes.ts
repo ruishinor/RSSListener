@@ -319,7 +319,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
     const u = requireUser(req, reply);
     const item = app.items.get(u.id, P.parse(req.params).id);
     if (!item) throw new HttpError(404, "item not found");
-    return item;
+    return { ...item, enrichments: item.enrichments.map((e) => ({ ...e, providerName: app.ai.providerName(u.id, e.provider) })) };
   });
 
   server.post("/api/items/state", async (req, reply) => {
@@ -356,7 +356,8 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
     const itemId = P.parse(req.params).id;
     const body = z.object({ task: z.string().regex(/^(summary|transcript|translate:[a-z]{2,3})$/), force: z.boolean().optional() }).parse(req.body);
     if (!app.items.get(u.id, itemId)) throw new HttpError(404, "item not found");
-    return app.ai.run(u.id, body.task as any, itemId, { force: body.force });
+    const r = await app.ai.run(u.id, body.task as any, itemId, { force: body.force });
+    return { ...r, providerName: app.ai.providerName(u.id, r.provider) };
   });
 
   server.post("/api/streams/briefing", async (req, reply) => {

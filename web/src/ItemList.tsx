@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { timeAgo, type ItemSummary } from "./api";
+import { InfoTip } from "./InfoTip";
 
 interface Props {
   title: string;
@@ -101,9 +102,10 @@ export function ItemList(p: Props) {
           <span>
             Results for <code>{p.query}</code>
           </span>
-          <button className="link" onClick={p.onSaveSearch} title="Get new matches as a feed, with optional alerts">
-            Save as monitor
+          <button className="link" onClick={p.onSaveSearch}>
+            Save as alert
           </button>
+          <InfoTip>Keep this search. New articles that match are collected for you, and you can get a notification or email.</InfoTip>
           <button className="link" onClick={p.onClearSearch}>
             Clear
           </button>
@@ -124,7 +126,7 @@ export function ItemList(p: Props) {
                 <span className="source">{it.sourceTitle}</span>
                 {KIND_LABEL[it.kind] && <span className="pill">{KIND_LABEL[it.kind]}</span>}
                 {it.related > 0 && (
-                  <span className="pill related" title="Also covered by other sources">
+                  <span className="pill related" title={`The same story from ${it.related} other source${it.related === 1 ? "" : "s"}`}>
                     +{it.related}
                   </span>
                 )}

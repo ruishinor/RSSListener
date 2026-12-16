@@ -48,7 +48,7 @@ export function Sidebar({ route, subs, counts, rules, me, onNavigate, onSignOut 
       </ul>
 
       {monitors.length > 0 && (
-        <Section title="Monitors">
+        <Section title="Alerts">
           {monitors.map((r) => (
             <NavRow key={r.id} stream={`rule:${r.id}`} label={r.name} glyph="◎" count={counts.rules[r.id]} title={r.query} active={active(`rule:${r.id}`)} onNavigate={onNavigate} />
           ))}
@@ -104,13 +104,13 @@ export function Sidebar({ route, subs, counts, rules, me, onNavigate, onSignOut 
         <li>
           <button className={`nav-row ${view("rules") ? "active" : ""}`} onClick={() => onNavigate({ view: "rules" })}>
             <span className="glyph">⚙</span>
-            <span className="label">Rules &amp; monitors</span>
+            <span className="label">Rules &amp; alerts</span>
           </button>
         </li>
         <li>
           <button className={`nav-row ${view("sources") ? "active" : ""}`} onClick={() => onNavigate({ view: "sources" })}>
             <span className="glyph">♥</span>
-            <span className="label">Sources &amp; health</span>
+            <span className="label">Manage subscriptions</span>
             {subs.some((s) => s.health.status === "error" || s.health.status === "dead") && <span className="warn">!</span>}
           </button>
         </li>
