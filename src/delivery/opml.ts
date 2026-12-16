@@ -4,11 +4,11 @@ import { attr, findAll, parseXml } from "../ingest/parsers/xml.js";
 import type { Element } from "domhandler";
 import { log } from "../log.js";
 
-export function exportOpml(app: App, userId: number): string {
+export function exportOpml(app: App, userId: number, folder?: string): string {
   const subs = app.db.all<{ folder: string | null; title: string | null; stitle: string; url: string; site_url: string | null; kind: string }>(
     `SELECT sub.folder, sub.title, s.title stitle, s.url, s.site_url, s.kind FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
-     WHERE sub.user_id=? AND s.kind IN ('feed','webpage','bluesky') ORDER BY sub.folder, COALESCE(sub.title, s.title)`,
-    userId,
+     WHERE sub.user_id=? AND s.kind IN ('feed','webpage','bluesky') ${folder ? "AND sub.folder=?" : ""} ORDER BY sub.folder, COALESCE(sub.title, s.title)`,
+    ...(folder ? [userId, folder] : [userId]),
   );
   const x = (s: string | null | undefined) => encodeXML(s ?? "");
   const outline = (s: (typeof subs)[number]) => {
@@ -28,7 +28,7 @@ export function exportOpml(app: App, userId: number): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
   <head>
-    <title>Reader subscriptions</title>
+    <title>${x(folder ? `Reader subscriptions: ${folder}` : "Reader subscriptions")}</title>
     <dateCreated>${new Date().toUTCString()}</dateCreated>
   </head>
   <body>

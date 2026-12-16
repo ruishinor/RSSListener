@@ -1,9 +1,11 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { App } from "../app.js";
 import { now, parseJson } from "../db/db.js";
 import type { SourceRow } from "../core/types.js";
 import { parseQuery } from "../query/ast.js";
+import { attachment, collectItems, exportEverything, exportRules, exportSubscriptions, importRules, itemsByIds, renderItems, withContent, type ExportFile, type ExportItem, type ItemContent } from "../delivery/export.js";
+import { rewriteMediaUrls } from "../normalize/sanitize.js";
 import { validateActions, type RuleRow } from "../rules/engine.js";
 import { exportOpml, importOpml } from "../delivery/opml.js";
 import { browserAvailable } from "../ingest/browser.js";
@@ -588,6 +590,80 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
     const u = requireUser(req, reply);
     const body = z.object({ url: z.string().url() }).parse(req.body);
     return { itemId: await app.uploads.saveUrl(u.id, body.url) };
+  });
+
+  // ─── Exports ─────────────────────────────────────────────────────────────
+  const sendFile = (reply: FastifyReply, f: ExportFile) => reply.header("content-disposition", attachment(f.filename)).header("cache-control", "no-store").type(f.contentType).send(f.body);
+  /** Show an export as a printable page in the browser (for "Save as PDF"). Media goes through the privacy proxy. */
+  const viewFile = (reply: FastifyReply, userId: number, title: string, items: ExportItem[], content: ItemContent) => {
+    if (app.proxy.enabledFor(userId)) for (const i of items) if (i.html) i.html = rewriteMediaUrls(i.html, (url) => app.proxy.url(url));
+    const f = renderItems(app, userId, title, items, "html", content, { view: true });
+    return reply
+      .header("content-disposition", "inline")
+      .header("cache-control", "no-store")
+      .header("content-security-policy", "default-src 'none'; img-src * data:; media-src *; style-src 'unsafe-inline'; frame-ancestors 'self'")
+      .type(f.contentType)
+      .send(f.body);
+  };
+  server.get("/api/export/items", async (req, reply) => {
+    const u = requireUser(req, reply);
+    const q = z
+      .object({
+        stream: z.string().max(300).optional(),
+        q: z.string().max(4000).optional(),
+        format: z.enum(["html", "md", "csv", "json"]).default("html"),
+        content: z.enum(["full", "summary", "titles"]).default("summary"),
+        limit: z.coerce.number().int().min(1).max(5000).default(500),
+        unread: z.enum(["0", "1"]).optional(),
+        title: z.string().max(120).optional(),
+        view: z.enum(["0", "1"]).optional(),
+      })
+      .parse(req.query);
+    const items = withContent(app, u.id, collectItems(app, u.id, { stream: q.stream, query: q.q, limit: q.limit, unreadOnly: q.unread === "1" }), q.content);
+    app.users.audit(u.id, "export.items", { stream: q.stream, format: q.format, count: items.length }, req.ip);
+    if (q.view === "1" && q.format === "html") return viewFile(reply, u.id, q.title?.trim() || "Reader export", items, q.content);
+    return sendFile(reply, renderItems(app, u.id, q.title?.trim() || "Reader export", items, q.format, q.content));
+  });
+  server.get("/api/export/items/:id", async (req, reply) => {
+    const u = requireUser(req, reply);
+    const { format, view } = z.object({ format: z.enum(["html", "md", "json"]).default("md"), view: z.enum(["0", "1"]).optional() }).parse(req.query);
+    const items = withContent(app, u.id, itemsByIds(app, u.id, [P.parse(req.params).id]), "full");
+    if (!items.length) throw new HttpError(404, "item not found");
+    if (view === "1" && format === "html") return viewFile(reply, u.id, items[0].title, items, "full");
+    return sendFile(reply, renderItems(app, u.id, items[0].title, items, format, "full"));
+  });
+  server.get("/api/export/subscriptions", async (req, reply) => {
+    const u = requireUser(req, reply);
+    const q = z.object({ format: z.enum(["opml", "csv"]).default("opml"), folder: z.string().max(200).optional() }).parse(req.query);
+    return sendFile(reply, exportSubscriptions(app, u.id, q.format, q.folder || undefined));
+  });
+  server.get("/api/export/rules", async (req, reply) => {
+    const u = requireUser(req, reply);
+    const body = JSON.stringify(exportRules(app, u.id), null, 2);
+    return sendFile(reply, { filename: `reader-rules-${new Date().toISOString().slice(0, 10)}.json`, contentType: "application/json; charset=utf-8", body: Buffer.from(body) });
+  });
+  server.post("/api/import/rules", async (req, reply) => {
+    const u = requireUser(req, reply);
+    let data: unknown = req.body;
+    if (req.isMultipart()) {
+      const file = await req.file();
+      if (!file) throw new HttpError(400, "no file");
+      try {
+        data = JSON.parse((await file.toBuffer()).toString("utf8"));
+      } catch {
+        throw new HttpError(400, "This file is not a rules file from Reader.");
+      }
+    }
+    try {
+      return importRules(app, u.id, data);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+  });
+  server.get("/api/export/all", async (req, reply) => {
+    const u = requireUser(req, reply);
+    app.users.audit(u.id, "export", { format: "zip" }, req.ip);
+    return sendFile(reply, exportEverything(app, u.id));
   });
 
   server.get("/api/opml/export", async (req, reply) => {
