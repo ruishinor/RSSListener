@@ -17,7 +17,8 @@ export interface PageMeta {
 }
 
 export function parseDom(html: string): Document {
-  const { document } = parseHTML(html);
+  // linkedom needs a root element; bare fragments (some servers send them) would crash later.
+  const { document } = parseHTML(/<html[\s>]/i.test(html) ? html : `<!doctype html><html><head></head><body>${html}</body></html>`);
   return document as unknown as Document;
 }
 

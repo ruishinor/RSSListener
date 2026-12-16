@@ -228,7 +228,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
                     {o.kind === "webpage" && me.features.browserRendering && (
                       <label className="check small">
                         <input type="checkbox" checked={change.render} onChange={(e) => setChange({ ...change, render: e.target.checked })} />
-                        <Hint text="Open the page in a real browser (slower)">Some sites only show their content after running scripts. Turn this on if the page looks empty or is missing parts. It takes more time and server power.</Hint>
+                        <Hint text="Open the page in a real browser (slower)">Some sites only show their content after running scripts. Turn this on if the page looks empty or is missing parts. Reader first tries the hidden data many sites include for search engines, and only opens a browser when that is not enough, because a browser takes more time and server power.</Hint>
                       </label>
                     )}
                     {o.kind === "webpage" && mode === "change" && change.render && (

@@ -293,6 +293,8 @@ It helps with "watch this page" cases: prices, stock, job boards, and sites buil
 
 It costs a lot more than a normal check: it uses much more memory and CPU, it is slower, and some sites block automated browsers. That is why it is off by default, and users choose it per page.
 
+Reader tries a cheaper step first. Many JavaScript sites still put their content in the page as hidden data for search engines (JSON-LD, or Next.js page data). Reader reads that data, and only starts the browser when it is not enough. This also works when browser rendering is off.
+
 ### How do I let people send newsletters to Reader?
 
 Set `INBOUND_DOMAIN` to a domain you control, and point the domain's MX record at the Reader server. Reader receives email on the port in `SMTP_INBOUND_PORT`.

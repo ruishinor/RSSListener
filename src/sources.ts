@@ -9,6 +9,7 @@ import { COMMON_FEED_PATHS, discoverFeeds } from "./ingest/discovery.js";
 import { resolvePlatform, type SourceOption } from "./ingest/resolvers.js";
 import { computeSchedule, withJitter } from "./ingest/scheduler.js";
 import { PRESETS, autoExtract, detectChange, extractWithSelectors, type ChangeState, type WebpageConfig } from "./ingest/webpage.js";
+import { extractEmbedded, type EmbeddedData } from "./ingest/embedded.js";
 import { bskyFeedUrl, bskyProfileUrl, parseBlueskyFeed } from "./ingest/bluesky.js";
 import { browserAvailable, looksLikeChallenge, renderPage, screenshotDiffRatio } from "./ingest/browser.js";
 import { isAllowed, parseRobots } from "./ingest/robots.js";
@@ -91,8 +92,15 @@ export class Sources {
       for (const p of probes) if (p.status === "fulfilled" && !options.some((o) => o.url === p.value)) options.push({ kind: "feed", url: p.value, note: "Feed found at a common path" });
     }
     const title = format === "html" ? extractPageMeta(parseDom(body), res.url).title : undefined;
+    const data = format === "html" ? extractEmbedded(body, res.url) : undefined;
     options.push(
-      { kind: "webpage", url: res.url, title, config: { mode: "auto" }, note: "Create a feed from this page (automatic extraction)" },
+      {
+        kind: "webpage",
+        url: res.url,
+        title,
+        config: { mode: "auto" },
+        note: data && data.entries.length >= 3 ? `Create a feed from this page (${data.entries.length} articles found in the page's data)` : "Create a feed from this page (automatic extraction)",
+      },
       { kind: "webpage", url: res.url, title, config: { mode: "change", minChange: 20, intervalMinutes: 60 }, note: "Watch this page for changes" },
     );
     return options;
@@ -299,12 +307,42 @@ export class Sources {
     const cfg = parseJson<WebpageConfig & { intervalMinutes?: number }>(source.config, {});
     const state = parseJson<Record<string, any>>(source.state, {});
     if (!(await this.robotsAllowed(source.url))) throw new FetchError("disallowed by robots.txt", 403);
-    const useBrowser = cfg.render === "browser" && this.app.cfg.browser.enabled && browserAvailable();
-    let html: string;
+    const mode = cfg.mode ?? "auto";
+    let useBrowser = cfg.render === "browser" && this.app.cfg.browser.enabled && browserAvailable();
+    let html = "";
     let finalUrl = source.url;
     let screenshot: Buffer | undefined;
     let res: FetchResult | undefined;
-    if (useBrowser) {
+    let embedded: EmbeddedData | undefined;
+    // Cheaper step before a headless browser: many JavaScript-built pages ship their content as
+    // structured data (JSON-LD, Next.js page data) in the plain HTML. If that is enough, skip the browser.
+    // Selector mode needs the rendered page, and screenshots need the browser.
+    const tryEmbeddedFirst = useBrowser && !cfg.ignoreEmbedded && mode !== "selectors" && !cfg.visual && !(state.needsBrowserUntil > now());
+    if (tryEmbeddedFirst) {
+      try {
+        const plain = await this.app.limiter.run(source.url, () => httpFetch(source.url, { ...this.app.fetchOptions(), accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5" }));
+        const plainHtml = decodeBody(plain.body, plain.contentType);
+        const data = extractEmbedded(plainHtml, plain.url);
+        const enough = mode === "auto" ? data.entries.length >= 3 : data.facts.length > 0;
+        if (enough && !looksLikeChallenge(plain.status, plainHtml)) {
+          useBrowser = false;
+          html = plainHtml;
+          finalUrl = plain.url;
+          embedded = data;
+          res = plain;
+          state.renderedWith = "embedded-data";
+        } else {
+          // Not enough: use the browser, and don't re-check for a day.
+          state.needsBrowserUntil = now() + 24 * 3600_000;
+        }
+      } catch {
+        /* fall through to the browser */
+      }
+    }
+    if (html) {
+      /* already fetched above */
+    } else if (useBrowser) {
+      state.renderedWith = "browser";
       const r = await this.app.limiter.run(source.url, () =>
         renderPage(source.url, { userAgent: this.app.cfg.fetch.userAgent, allowPrivate: this.app.cfg.fetch.allowPrivateNetworks, screenshot: !!cfg.visual }),
       );
@@ -328,7 +366,7 @@ export class Sources {
     const meta = extractPageMeta(parseDom(html), finalUrl);
     let entries: RawEntry[] = [];
     let warning: string | undefined;
-    const mode = cfg.mode ?? "auto";
+    if (!embedded && !cfg.ignoreEmbedded && mode !== "selectors") embedded = extractEmbedded(html, finalUrl);
     if (mode === "selectors") {
       const sel = cfg.selectors ?? (cfg.preset ? PRESETS[cfg.preset] : undefined);
       entries = sel ? extractWithSelectors(html, finalUrl, sel) : [];
@@ -340,10 +378,10 @@ export class Sources {
         }
       } else state.selectorFailures = 0;
     } else if (mode === "auto") {
-      entries = autoExtract(html, finalUrl);
+      entries = chooseEntries(autoExtract(html, finalUrl), embedded?.entries ?? []);
       if (!entries.length) warning = "No repeating article list found on the page. Try change detection or CSS selectors.";
     } else {
-      const result = detectChange(html, finalUrl, (state.change ?? {}) as ChangeState, cfg);
+      const result = detectChange(html, finalUrl, (state.change ?? {}) as ChangeState, cfg, now(), embedded?.facts ?? []);
       const st = result.state;
       if (st.text && st.text.length > 200_000) st.text = st.text.slice(0, 200_000);
       state.change = st;
@@ -534,3 +572,18 @@ export class Sources {
 }
 
 const BSKY = "https://public.api.bsky.app/";
+
+/**
+ * Pick between the list found in the visible page and the list in the page's structured data.
+ * Structured data has reliable dates, authors and images, so it wins unless it is much shorter;
+ * otherwise it fills in what the visible list lacks.
+ */
+export function chooseEntries(fromPage: RawEntry[], fromData: RawEntry[]): RawEntry[] {
+  if (fromData.length >= 3 && fromData.length >= fromPage.length * 0.5) return fromData;
+  if (!fromData.length) return fromPage;
+  const byUrl = new Map(fromData.map((e) => [e.url, e]));
+  return fromPage.map((e) => {
+    const d = byUrl.get(e.url);
+    return d ? { ...e, published: e.published ?? d.published, author: e.author ?? d.author, imageUrl: e.imageUrl ?? d.imageUrl, text: e.text ?? d.text } : e;
+  });
+}

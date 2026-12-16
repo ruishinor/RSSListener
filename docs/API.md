@@ -57,7 +57,9 @@ All export routes are `GET` and download a file (`Content-Disposition: attachmen
 
 Web page `config`: `{mode: "auto"}`; `{mode: "selectors", selectors: {item, title?, link?, date?, content?, image?, author?}}`
 (values are CSS selectors, `selector@attr` reads an attribute); `{mode: "change", changeSelector?, ignore?: [regex], minChange?, visual?}`;
-plus `render: "browser"` for JavaScript-heavy pages (needs `BROWSER_RENDERING=true`).
+plus `render: "browser"` for JavaScript-heavy pages (needs `BROWSER_RENDERING=true`). Structured data in the
+page (JSON-LD, Next.js/Nuxt page data) is read first, and the browser is skipped when it is enough; set
+`ignoreEmbedded: true` to always use the visible page.
 
 ## Articles
 

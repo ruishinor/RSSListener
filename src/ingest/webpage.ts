@@ -24,6 +24,8 @@ export interface SelectorConfig {
 
 export interface WebpageConfig {
   mode?: "auto" | "selectors" | "change";
+  /** When set, never use data the page embeds (JSON-LD, Next.js) instead of the visible page. */
+  ignoreEmbedded?: boolean;
   selectors?: SelectorConfig;
   preset?: "telegram";
   render?: "http" | "browser";
@@ -279,8 +281,11 @@ export interface ChangeResult {
   entry?: RawEntry;
 }
 
-export function detectChange(html: string, pageUrl: string, prev: ChangeState, cfg: WebpageConfig, at = Date.now()): ChangeResult {
-  const { text, title } = pageTextForDiff(html, cfg);
+export function detectChange(html: string, pageUrl: string, prev: ChangeState, cfg: WebpageConfig, at = Date.now(), facts: string[] = []): ChangeResult {
+  const page = pageTextForDiff(html, cfg);
+  const title = page.title;
+  // Data the page embeds (price, stock, dates) counts too, unless the user watches one part of the page.
+  const text = !cfg.changeSelector && facts.length ? [page.text, ...facts].filter(Boolean).join("\n") : page.text;
   const hash = sha256Hex(text);
   if (!prev.hash) return { state: { hash, text, checkedAt: at, title } };
   if (prev.hash === hash) return { state: { ...prev, checkedAt: at } };

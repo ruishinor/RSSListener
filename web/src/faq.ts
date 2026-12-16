@@ -316,7 +316,9 @@ For several AIs, use \`AI_1_API\`, \`AI_2_API\` and so on. They are tried in tha
 
 It helps with "watch this page" cases: prices, stock, job boards, and sites built only with JavaScript. It adds little for normal reading, because most sites publish feeds.
 
-It costs a lot more than a normal check: it uses much more memory and CPU, it is slower, and some sites block automated browsers. That is why it is off by default, and users choose it per page.`,
+It costs a lot more than a normal check: it uses much more memory and CPU, it is slower, and some sites block automated browsers. That is why it is off by default, and users choose it per page.
+
+Reader tries a cheaper step first. Many JavaScript sites still put their content in the page as hidden data for search engines (JSON-LD, or Next.js page data). Reader reads that data, and only starts the browser when it is not enough. This also works when browser rendering is off.`,
       },
       {
         q: "How do I let people send newsletters to Reader?",

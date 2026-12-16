@@ -236,6 +236,23 @@ item with `<ins>`/`<del>` markup. Thresholds (minimum changed characters or perc
 trivial churn. With the browser renderer, a screenshot is diffed pixel by pixel for
 *visual* changes.
 
+### 4.4.1 Structured page data before a browser
+
+`src/ingest/embedded.ts` reads what pages embed for search engines and their own scripts:
+JSON-LD (`ItemList`, articles, `Product` offers, `JobPosting`, `Event`, videos, podcast
+episodes, including `@graph` and `mainEntity`) and Next.js/Nuxt page data (the largest
+array of objects with a title and a link). It gives:
+
+- **entries** for automatic mode, with reliable dates, authors and images. They replace the
+  visible list unless they are much shorter, and otherwise fill in missing fields;
+- **facts** (price, availability, salary, place, dates, rating) that change detection adds to
+  the page text, so a price change is noticed even when the price is drawn by JavaScript.
+
+For pages set to render in a browser, a plain fetch runs first. If its data is enough (3+
+entries, or facts for change mode), the browser is skipped; otherwise the browser is used
+and the plain check is skipped for 24 hours. Selector mode and screenshot comparison always
+need the browser. `ignoreEmbedded: true` in a page's config turns this off.
+
 ### 4.5 AI provider chain
 
 ```
@@ -360,7 +377,7 @@ its own strict CSP; the ZIP writer is a small dependency-free implementation in
 | Export (beyond OPML) | Articles as web page/PDF, Markdown, CSV or JSON; rules export and import; one ZIP with everything. |
 | AI vendor lock-in | Provider-agnostic: any OpenAI-compatible API or the Anthropic API, configured by the server owner or per user; a built-in summary needs no AI. |
 | Non-native English readers | Plain-language UI, info tips instead of paragraphs, a searchable FAQ. |
-| JavaScript-heavy sites | Optional headless-browser rendering, off by default and chosen per page, because it costs much more memory and time and adds little for normal feeds. A cheaper middle step (reading data pages embed, such as JSON-LD) is on the roadmap. |
+| JavaScript-heavy sites | Optional headless-browser rendering, off by default and chosen per page, because it costs much more memory and time and adds little for normal feeds. Before the browser, Reader reads data pages embed (JSON-LD, Next.js/Nuxt page data) and skips the browser when that is enough. |
 | Keyboard-driven reading | j/k/o/m/s/v/r/`/` shortcuts in the web UI (Google Reader conventions). |
 | Notifications | Email alert and webhook actions on rules; unread polling in the UI. |
 | Copyright boundaries | Output feeds default to excerpts; full text only for the subscriber's private view; domain blocklist and takedown tooling; `robots.txt` honored for scraping and full-text fetches. |
@@ -419,6 +436,7 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ✅ Retention, export, account deletion, blocklist, audit log
 - ✅ User-friendly exports: articles (web page/PDF, Markdown, CSV, JSON), subscriptions per folder, rules with import, everything as a ZIP
 - ✅ Plain-language UI with (i) info tips, Help & FAQ page and `docs/FAQ.md`
+- ✅ Structured page data (JSON-LD, Next.js/Nuxt page data) read before a headless browser
 
 ### Phase 6: Hardening and scale (next)
 - ⏭ Postgres adapter behind the repository layer; object storage for blobs
@@ -428,7 +446,6 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ⏭ EPUB and DOCX upload converters; OCR for scanned PDFs
 - ⏭ Learned dedup thresholds from user "not a duplicate" feedback
 - ⏭ Per-tenant quotas and billing hooks
-- ⏭ Read data that pages embed (JSON-LD, `__NEXT_DATA__`) before falling back to a headless browser
 - ⏭ Translations of the UI and FAQ into other languages
 
 ---
