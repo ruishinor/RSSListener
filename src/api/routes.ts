@@ -23,6 +23,18 @@ const sourceOption = z.object({
     .optional(),
 });
 
+// No defaults here: zod applies defaults even inside .partial(), which would reset
+// unspecified fields on PATCH.
+const ruleFields = {
+  name: z.string().min(1).max(200),
+  kind: z.enum(["filter", "monitor"]),
+  query: z.string().min(1).max(4000),
+  scope: z.enum(["subscriptions", "public"]),
+  actions: z.array(z.record(z.string(), z.unknown())),
+  enabled: z.boolean(),
+};
+const ruleUpdate = z.object(ruleFields).partial();
+
 const ruleBody = z.object({
   name: z.string().min(1).max(200),
   kind: z.enum(["filter", "monitor"]).default("filter"),
@@ -134,7 +146,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
         browserRendering: app.cfg.browser.enabled && browserAvailable(),
         websub: app.cfg.publicUrlConfigured,
         mediaProxy: app.cfg.mediaProxy.mode,
-        ai: { local: !!app.cfg.ai.openaiCompatUrl, anthropic: !!app.cfg.ai.anthropicApiKey, whisper: !!app.cfg.ai.whisperUrl },
+        ai: { local: !!app.cfg.ai.openaiCompatUrl, anthropic: app.cfg.ai.anthropicEnabled, whisper: !!app.cfg.ai.whisperUrl },
         bridges: { rsshub: !!app.cfg.bridges.rsshub, rssBridge: !!app.cfg.bridges.rssBridge },
       },
     };
@@ -407,7 +419,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   server.patch("/api/rules/:id", async (req, reply) => {
     const u = requireUser(req, reply);
     const ruleId = P.parse(req.params).id;
-    const body = ruleBody.partial().parse(req.body);
+    const body = ruleUpdate.parse(req.body);
     const existing = app.db.get<RuleRow>("SELECT * FROM rules WHERE id=? AND user_id=?", ruleId, u.id);
     if (!existing) throw new HttpError(404, "rule not found");
     if (body.query) parseQuery(body.query);
@@ -526,6 +538,33 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   server.get("/api/ai/providers", async (req, reply) => {
     const u = requireUser(req, reply);
     return app.ai.chain(u.id).map((p) => ({ id: p.id, name: p.name, local: p.local, userKey: p.userKey }));
+  });
+
+  // ─── Web Push (PWA notifications) ───────────────────────────────────────
+  server.get("/api/push/config", async (req, reply) => {
+    requireUser(req, reply);
+    return { publicKey: app.push.vapid().publicKey };
+  });
+  server.post("/api/push/subscriptions", async (req, reply) => {
+    const u = requireUser(req, reply);
+    const body = z
+      .object({ endpoint: z.string().url().max(2000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) })
+      .parse(req.body);
+    try {
+      app.push.subscribe(u.id, body, req.headers["user-agent"]);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    return { ok: true, devices: app.push.count(u.id) };
+  });
+  server.delete("/api/push/subscriptions", async (req, reply) => {
+    const u = requireUser(req, reply);
+    app.push.unsubscribe(u.id, z.object({ endpoint: z.string() }).parse(req.body).endpoint);
+    return { ok: true };
+  });
+  server.post("/api/push/test", async (req, reply) => {
+    const u = requireUser(req, reply);
+    return app.push.notify(u.id, { title: "Reader", body: "Notifications are working.", url: "/", tag: "test" }, { rateLimit: false });
   });
 
   // ─── uploads, save, OPML ─────────────────────────────────────────────────

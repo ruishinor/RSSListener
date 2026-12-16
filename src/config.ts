@@ -55,6 +55,8 @@ export interface Config {
   mediaProxy: { mode: MediaProxyMode; cacheMaxMb: number; maxImageBytes: number };
   ai: {
     anthropicApiKey?: string;
+    /** Server-paid Claude provider is available (API key set, or SDK default credentials allowed). */
+    anthropicEnabled: boolean;
     anthropicModel: string;
     openaiCompatUrl?: string;
     openaiCompatModel?: string;
@@ -144,6 +146,8 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): Con
     },
     ai: {
       anthropicApiKey: env("ANTHROPIC_API_KEY"),
+      // Opt in to the SDK's own credential lookup (e.g. a profile from `ant auth login` on this host).
+      anthropicEnabled: !!env("ANTHROPIC_API_KEY") || envBool("ANTHROPIC_USE_DEFAULT_CREDENTIALS", false),
       anthropicModel: env("ANTHROPIC_MODEL", "claude-opus-5-5")!,
       openaiCompatUrl: env("OPENAI_COMPAT_URL"),
       openaiCompatModel: env("OPENAI_COMPAT_MODEL"),

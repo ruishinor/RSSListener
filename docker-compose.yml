@@ -1,0 +1,50 @@
+# docker compose up -d            → Reader on http://localhost:8080
+# docker compose --profile ai up  → also a local model server (Ollama) for private AI
+# docker compose --profile bridges up → also RSSHub and RSS-Bridge for closed platforms
+services:
+  reader:
+    build: .
+    image: reader:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "2525:2525" # inbound newsletters (map port 25 on your MX host to this)
+    volumes:
+      - reader-data:/data
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      REGISTRATION: ${REGISTRATION:-open}
+      INBOUND_DOMAIN: ${INBOUND_DOMAIN:-inbound.localhost}
+      SMTP_URL: ${SMTP_URL:-file}
+      MAIL_FROM: ${MAIL_FROM:-Reader <reader@localhost>}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_COMPAT_URL: ${OPENAI_COMPAT_URL:-}
+      OPENAI_COMPAT_MODEL: ${OPENAI_COMPAT_MODEL:-}
+      RSSHUB_URL: ${RSSHUB_URL:-}
+      RSS_BRIDGE_URL: ${RSS_BRIDGE_URL:-}
+      ALLOW_PRIVATE_NETWORKS: "false"
+
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # Then set OPENAI_COMPAT_URL=http://ollama:11434/v1 and OPENAI_COMPAT_MODEL=<model>,
+    # and run: docker compose exec ollama ollama pull <model>
+    # Endpoints you configure here are trusted. Endpoints users add in Settings → AI are
+    # SSRF-guarded and cannot reach private addresses unless ALLOW_PRIVATE_NETWORKS=true.
+
+  rsshub:
+    profiles: ["bridges"]
+    image: diygod/rsshub:latest
+    restart: unless-stopped
+
+  rss-bridge:
+    profiles: ["bridges"]
+    image: rssbridge/rss-bridge:latest
+    restart: unless-stopped
+
+volumes:
+  reader-data:
+  ollama:

@@ -101,7 +101,7 @@ export class Digests {
       subject: `${d.name}: ${items.length} new ${items.length === 1 ? "story" : "stories"}`,
       html,
       text: items.map((i) => `• ${i.title}\n  ${i.url ?? ""}`).join("\n"),
-      headers: { "List-Unsubscribe": `<${this.app.cfg.publicUrl}/#/settings/digests>` },
+      headers: { "List-Unsubscribe": `<${this.app.cfg.publicUrl}/?view=settings&tab=digests>` },
     });
     this.app.db.run("UPDATE digests SET last_sent_at=? WHERE id=?", now(), d.id);
     this.app.webhooks.emit(d.user_id, "digest.ready", { digest: { id: d.id, name: d.name }, items: items.map((i) => ({ id: i.id, title: i.title, url: i.url })) });
@@ -120,7 +120,7 @@ export function renderDigest(name: string, items: ItemSummary[], overview: strin
 ${list
   .map(
     (i) => `<div style="margin:0 0 14px">
-  <a href="${escapeAttribute(i.url ?? `${publicUrl}/#/item/${i.id}`)}" style="font:600 16px system-ui;color:#1a56db;text-decoration:none">${escapeText(i.title)}</a>
+  <a href="${escapeAttribute(i.url ?? `${publicUrl}/?item=${i.id}`)}" style="font:600 16px system-ui;color:#1a56db;text-decoration:none">${escapeText(i.title)}</a>
   <div style="font:12px system-ui;color:#777">${escapeText(i.sourceTitle)}${i.related ? ` · ${i.related} related` : ""}</div>
   <div style="font:14px/1.45 system-ui;color:#222">${escapeText(i.summary ?? "")}</div>
 </div>`,

@@ -89,6 +89,9 @@ export class Compliance {
       aiCredentials: this.app.ai.listCredentials(userId),
       aiUsage: db.all("SELECT provider, model, task, input_tokens, output_tokens, billed_to, created_at FROM ai_usage WHERE user_id=?", userId),
       uploads: db.all("SELECT filename, mime, size, sha256, created_at FROM uploads WHERE user_id=?", userId),
+      pushDevices: db
+        .all<{ endpoint: string; user_agent: string | null; created_at: number }>("SELECT endpoint, user_agent, created_at FROM push_subscriptions WHERE user_id=?", userId)
+        .map((d) => ({ service: new URL(d.endpoint).host, userAgent: d.user_agent, createdAt: new Date(d.created_at).toISOString() })),
       items: savedItems,
       auditLog: db.all("SELECT action, detail, ip, created_at FROM audit_log WHERE user_id=? ORDER BY id", userId),
     };

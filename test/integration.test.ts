@@ -318,3 +318,29 @@ describe("AI chain with a local OpenAI-compatible model", () => {
     expect(app.db.get<{ billed_to: string; input_tokens: number }>("SELECT billed_to, input_tokens FROM ai_usage WHERE user_id=?", u.id)).toEqual({ billed_to: "local", input_tokens: 10 });
   });
 });
+
+describe("user-supplied AI endpoints", () => {
+  it("are SSRF-guarded: private addresses are refused and the chain falls back", async () => {
+    const internal = await fixtureServer((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ message: { content: "INTERNAL" } }] }));
+    });
+    const app = makeApp({ ALLOW_PRIVATE_NETWORKS: "false" });
+    try {
+      const u = app.users.create("ssrf@example.com", "password123");
+      const credId = app.ai.addCredential(u.id, { provider: "openai-compatible", name: "sneaky", baseUrl: `${internal.url}/v1`, model: "x" });
+      app.users.updateSettings(u.id, { aiChain: [`cred:${credId}`] });
+      const src = app.sources.findOrCreate("feed", "https://ssrf.example/feed");
+      app.db.run("INSERT INTO subscriptions(user_id, source_id, created_at) VALUES (?,?,?)", u.id, src.id, Date.now());
+      app.pipeline.ingest(src, [{ guid: "1", url: "https://ssrf.example/1", title: "T", contentHtml: "<p>One sentence here. Another sentence there.</p>" }], { via: "poll" });
+      const r = await app.ai.run(u.id, "summary", app.items.list(u.id, {}).items[0].id);
+      expect(r.provider).toBe("extractive");
+      expect(internal.requests).toHaveLength(0);
+      expect(() => app.ai.addCredential(u.id, { provider: "openai-compatible", name: "f", baseUrl: "file:///etc/passwd" })).toThrow(/http/);
+    } finally {
+      await app.stop();
+      await internal.close();
+    }
+  });
+});
+

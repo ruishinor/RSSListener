@@ -98,7 +98,7 @@ export class Webhooks {
       publishedAt: new Date(r.published_at).toISOString(),
       storyId: r.cluster_id,
       source: { id: r.sid, title: r.stitle, url: r.surl },
-      readerUrl: `${this.app.cfg.publicUrl}/#/item/${r.id}`,
+      readerUrl: `${this.app.cfg.publicUrl}/?item=${r.id}`,
     };
   }
 
@@ -107,7 +107,8 @@ export class Webhooks {
     let n = 0;
     for (const h of hooks) {
       if (onlyWebhookId && h.id !== onlyWebhookId) continue;
-      if (!onlyWebhookId && !parseJson<string[]>(h.events, []).includes(event)) continue;
+      const events = parseJson<string[]>(h.events, []);
+      if (!onlyWebhookId && events.length && !events.includes(event)) continue; // empty list = all events
       const msgId = `msg_${randomToken(18)}`;
       const r = this.app.db.run(
         "INSERT INTO webhook_deliveries(webhook_id, msg_id, event, payload, created_at) VALUES (?,?,?,?,?)",

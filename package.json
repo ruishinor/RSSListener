@@ -4,7 +4,7 @@
   "private": true,
   "description": "Unified content aggregation, normalization and automation platform presented as a feed reader.",
   "type": "module",
-  "license": "AGPL-3.0-or-later",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.13"
   },
@@ -20,7 +20,9 @@
     "start": "node --disable-warning=ExperimentalWarning dist/src/cli.js serve",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "node scripts/e2e.mjs",
+    "icons": "node web/scripts/make-icons.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

@@ -86,10 +86,10 @@ flowchart LR
 | `pipeline/` | Orchestrates parse → normalize → dedup → store → index → fan-out → rules → enrich |
 | `ai/` | Provider chain (extractive, OpenAI-compatible local, Claude), tasks, caching, budgets, encrypted keys |
 | `proxy/` | Signed media proxy with disk cache and range passthrough |
-| `delivery/` | Output feeds, webhooks (Standard Webhooks signing), email digests and alerts, OPML export, Google Reader API |
+| `delivery/` | Output feeds, webhooks (Standard Webhooks signing), email digests and alerts, Web Push notifications (VAPID, RFC 8291), OPML export, Google Reader API |
 | `compliance/` | Retention, data export, account deletion, domain blocklist, audit log |
 | `api/` | Fastify HTTP server: auth, REST v1, GReader API, static web UI, security headers |
-| `web/` | React single-page app: three-pane reader, search, rules, sources, settings |
+| `web/` | React progressive web app: three-pane reader (single pane on phones), search, rules, sources, settings; service worker for offline reading, share target and push |
 
 ### Process roles
 
@@ -266,6 +266,24 @@ with a TTL and an LRU size cap. Audio and video use streaming range passthrough.
 `http` media is fetched server-side and served over the app's origin, which enforces
 encryption to the browser.
 
+### 4.7 Web app and PWA
+
+The UI is one React app that works as a website and as an installed app on phones and
+desktops.
+
+| Capability | How |
+|---|---|
+| Installable | Web app manifest (standalone, maskable icons, shortcuts, window-controls overlay on desktop), app badge with the unread count |
+| Offline reading | Service worker: app shell and hashed assets cache-first; read-only API responses network-first with cache fallback; recent unread articles prefetched in idle time (skipped with Data Saver) |
+| Offline actions | Read, star and tag changes go to an outbox in `localStorage` and replay on reconnect; they are idempotent, so a replay is safe |
+| Share to Reader | Web Share Target (POST, multipart): shared links go to Read later, shared files (PDF, EML, Markdown, OPML…) to uploads; the service worker holds files until the app uploads them; a server fallback handles the first share before the worker is active |
+| Notifications | Web Push with VAPID (RFC 8292) and `aes128gcm` payload encryption (RFC 8291) using only `node:crypto`; a "Push notification" action on rules and monitors; 30 per hour per user; dead subscriptions (404/410) removed |
+| `web+feed:` links | Protocol handler opens the subscribe dialog |
+
+Privacy: everything cached for a user is deleted on sign-out; push payloads are encrypted
+end to end between the server and the browser; the service worker never caches
+mutations or third-party responses.
+
 ---
 
 ## 5. Engineering challenges and mitigations
@@ -337,13 +355,14 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - ✅ Tiered adaptive scheduler
 - ✅ Hot/cold storage and FTS5 search
 - ✅ REST API and web UI (three-pane, keyboard shortcuts, dark mode)
+- ✅ Progressive web app: installable, offline reading and offline actions, share target, Web Push alerts
 - ✅ OPML import and export
 
 ### Phase 2: Noise control and automation
 - ✅ Exact and near-duplicate detection with duplicate/related clustering
 - ✅ Query language (search, rules, monitors, outputs, digests)
 - ✅ Percolator for standing queries
-- ✅ Rule actions (tag, star, read, hide, webhook, email alert, full text, summarize)
+- ✅ Rule actions (tag, star, read, hide, webhook, email alert, push notification, full text, summarize, translate)
 
 ### Phase 3: Universal input
 - ✅ Web pages without feeds (selectors, automatic, text change detection)
@@ -369,7 +388,8 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 ### Phase 6: Hardening and scale (next)
 - ⏭ Postgres adapter behind the repository layer; object storage for blobs
 - ⏭ External search engine adapter for large instances
-- ⏭ Fever API, browser extension, PWA offline mode and push notifications
+- ⏭ Fever API and a browser extension (one-click subscribe and save)
+- ⏭ Background Sync and periodic background refresh where browsers support them
 - ⏭ EPUB and DOCX upload converters; OCR for scanned PDFs
 - ⏭ Learned dedup thresholds from user "not a duplicate" feedback
 - ⏭ Per-tenant quotas and billing hooks
@@ -386,9 +406,14 @@ Legend: ✅ done in this repository · 🟡 partial or basic · ⏭ planned
 - **Integration**: a local HTTP fixture server checks conditional GET (304), redirects,
   WebSub verification and delivery, and the end-to-end pipeline (fetch → items → rules →
   webhook); API tests through `fastify.inject` (auth, subscriptions, search, Google Reader API).
-- **Manual and UI**: Playwright smoke run of the SPA (login, subscribe, read, search).
+- **Crypto vectors**: Web Push encryption is checked against the RFC 8291 test vector;
+  VAPID tokens are verified with the public key.
+- **End to end**: `npm run test:e2e` drives the built app in Chromium (Playwright): register,
+  discover and subscribe, keyboard reading, search, save as monitor, service worker and
+  manifest, offline reading, offline changes syncing on reconnect, phone layout and back
+  navigation, and the share target.
 
-Run `npm test`.
+Run `npm test` (unit and integration) and `npm run build:web && npm run test:e2e`.
 
 ---
 

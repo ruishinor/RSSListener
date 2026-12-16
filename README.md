@@ -1,0 +1,154 @@
+# Reader
+
+Reader collects content from many kinds of sources, cleans it up, removes duplicates, and
+lets you search it and act on it automatically. It is presented as a feed reader you can
+use on the web, install on your phone or desktop, or connect to your favourite reader app.
+
+- **Follow almost anything**: RSS, Atom and JSON feeds; websites without feeds (by article
+  list, CSS selectors, or change detection); YouTube, Reddit, Mastodon, Bluesky, GitHub,
+  Telegram and podcasts; email newsletters; uploaded PDFs, emails, Markdown and HTML;
+  anything that can POST to a webhook.
+- **Clean and deduplicated**: tracking parameters, pixels and broken markup are removed.
+  When the same story arrives from several sources you see it once, with the other
+  versions linked as "Also covered by".
+- **Search and automation**: one query language for search, rules, monitors, output feeds
+  and digests. Rules run as articles arrive and can tag, star, hide, notify, call webhooks,
+  fetch the full text, summarize or translate.
+- **AI, your way**: summaries, translations, transcripts and digest overviews using a local
+  model, Claude, or your own keys. A built-in extractive summarizer works with no model at all.
+- **Private by default**: images and media load through a signed proxy, so publishers and
+  trackers don't see your IP address.
+- **Deliver anywhere**: installable web app with offline reading and push notifications,
+  REST API, Google Reader API (Reeder, NetNewsWire, FeedMe…), RSS/Atom/JSON output feeds,
+  signed webhooks, email digests, OPML.
+
+See [GOAL.md](GOAL.md) for the product goals and success criteria and [PLAN.md](PLAN.md) for
+architecture, algorithms, prior art and the roadmap.
+
+## Quick start
+
+Requires Node.js 22.13 or newer. No database server is needed: Reader uses SQLite.
+
+```bash
+npm install
+npm run build
+npm start            # http://localhost:8080
+```
+
+The first account you create becomes the administrator.
+
+With Docker:
+
+```bash
+docker compose up -d                       # Reader only
+docker compose --profile ai up -d          # plus a local model server (Ollama)
+docker compose --profile bridges up -d     # plus RSSHub and RSS-Bridge for closed platforms
+```
+
+For development, run `npm run dev` (API with reload) and `npm run dev:web` (UI on
+http://localhost:5173, proxied to the API).
+
+## Configuration
+
+Everything is optional and set through environment variables. [.env.example](.env.example)
+lists them all with explanations. The ones you'll most likely set:
+
+| Variable | Purpose |
+|---|---|
+| `PUBLIC_URL` | The address people use to reach Reader. Needed for real-time WebSub updates, push notifications, output feed links and email. |
+| `REGISTRATION` | `open` (default) or `closed` after you've created your accounts. |
+| `INBOUND_DOMAIN`, `SMTP_INBOUND_PORT` | Receive newsletters by email. Point the domain's MX record at this server. |
+| `SMTP_URL`, `MAIL_FROM` | Send digests and alerts. Defaults to writing `.eml` files to `data/outbox`. |
+| `OPENAI_COMPAT_URL`, `OPENAI_COMPAT_MODEL` | A local model server such as Ollama, LM Studio or vLLM. |
+| `ANTHROPIC_API_KEY` | Claude for summaries, translations and digests, paid by the server operator (with a monthly per-user budget). Alternatively set `ANTHROPIC_USE_DEFAULT_CREDENTIALS=true` to use credentials from `ant auth login` on the host. Users can also add their own keys. |
+| `RSSHUB_URL`, `RSS_BRIDGE_URL` | Bridges for platforms that don't publish feeds. |
+| `ALLOW_PRIVATE_NETWORKS` | Keep `false` on shared servers: it stops users from making the server fetch internal addresses. |
+
+Data lives in `READER_DATA_DIR` (default `./data`): the SQLite database, the generated
+secret key, VAPID keys for push notifications, the media cache and the email outbox. Back up
+this directory.
+
+## Using Reader
+
+**Add content** with **+ Add**. Paste a website, feed or profile address and Reader finds
+the feed, or offers to follow the page itself. The same dialog saves pages for later,
+uploads files, shows your private newsletter address, creates push endpoints for scripts,
+and imports OPML from another reader.
+
+**Install the app.** In Chrome, Edge or Safari, use "Install app" or "Add to Home Screen".
+The installed app works offline, shows your unread count on its icon, appears in the share
+menu (share a link to save it, or a PDF to add it), and can show notifications.
+
+**Search** with the box at the top:
+
+| Syntax | Meaning |
+|---|---|
+| `climate policy` | both words |
+| `"carbon tax"` | exact phrase |
+| `climate -sports`, `NOT` | exclude |
+| `solar OR wind`, `( … )` | either; grouping |
+| `title:`, `author:`, `url:`, `body:` | search one field |
+| `feed:`, `folder:`, `site:`, `#tag` | limit to sources, folders, sites, tags |
+| `is:unread`, `is:starred`, `has:image`, `has:audio`, `kind:video`, `lang:de` | filters |
+| `newer:7d`, `older:1y`, `after:2024-01-01`, `before:…` | dates |
+| `/regex/i`, `pre*` | regular expressions and prefixes |
+
+Any search can be saved as a **monitor** (its own feed of matches, optionally across all
+public sources on the server) or turned into a **rule** that acts on new articles. Rule
+side effects such as alerts and webhooks fire once per story, even when many outlets
+publish it.
+
+**Keyboard**: `j`/`k` next and previous, `o` open, `m` read/unread, `s` star, `v` open
+original, `f` full text, `i` summarize, `/` search, `a` add, `Shift+A` mark all read,
+`?` help.
+
+**Reader apps**: in Reeder, NetNewsWire, ReadKit, FeedMe, Read You and similar apps, add a
+"FreshRSS" or "Google Reader API" account with your Reader address, email and password.
+
+## API
+
+All endpoints are under `/api` and accept a session cookie or `Authorization: Bearer <token>`
+(create tokens in Settings → Apps & API). Cookie-authenticated requests that change data
+must send `X-Requested-With: reader`.
+
+```bash
+TOKEN=rdr_...
+# Find the feeds behind a site, then subscribe to one
+curl -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"url":"https://example.com"}' http://localhost:8080/api/discover
+curl -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"kind":"feed","url":"https://example.com/feed.xml","folder":"News"}' http://localhost:8080/api/subscriptions
+# Search unread articles
+curl -H "Authorization: Bearer $TOKEN" 'http://localhost:8080/api/items?q=climate%20-sports&unread=1'
+# Push an item into a push source
+curl -X POST -H 'content-type: application/json' \
+  -d '{"title":"Deploy finished","url":"https://ci.example/run/42"}' http://localhost:8080/push/<token>
+```
+
+See [docs/API.md](docs/API.md) for the full list, webhook payloads and signature checks.
+
+## Development
+
+```bash
+npm run typecheck                       # server and web
+npm test                                # unit and integration tests (vitest)
+npm run build:web && npm run test:e2e   # browser end-to-end checks (Playwright + Chromium)
+```
+
+Project layout: `src/` server (see the module map in PLAN.md), `web/` the React app and
+service worker, `test/` tests, `scripts/` tooling.
+
+## Security and privacy notes
+
+- Article HTML is sanitized with an allowlist; scripts, event handlers, `javascript:` URLs
+  and known tracking pixels are removed. Embeds are limited to known players.
+- Every outbound fetch (feeds, pages, media, webhooks, push, user AI endpoints) checks the
+  resolved address and refuses private networks unless `ALLOW_PRIVATE_NETWORKS=true`.
+- API keys, webhook secrets and AI credentials are encrypted at rest. Passwords use scrypt.
+- Users can export all of their data and delete their account. Administrators can block
+  domains, which also removes stored content from them.
+- Report security issues privately to the maintainers rather than in public issues.
+
+## License
+
+No license has been chosen yet. Until one is added, all rights are reserved by the authors.

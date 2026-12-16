@@ -1,0 +1,42 @@
+{
+  "id": "/",
+  "name": "Reader",
+  "short_name": "Reader",
+  "description": "Feeds, newsletters, web pages and more in one place: deduplicated, searchable and automatable.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#101217",
+  "theme_color": "#2f6fed",
+  "categories": ["news", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Unread", "url": "/?stream=unread", "icons": [{ "src": "/icons/badge-96.png", "sizes": "96x96" }] },
+    { "name": "Starred", "url": "/?stream=starred", "icons": [{ "src": "/icons/badge-96.png", "sizes": "96x96" }] },
+    { "name": "Add subscription", "url": "/?add=1", "icons": [{ "src": "/icons/badge-96.png", "sizes": "96x96" }] }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": ["application/pdf", ".pdf", "message/rfc822", ".eml", "text/markdown", ".md", "text/html", ".html", "text/plain", ".txt", "text/x-opml", ".opml", "application/rss+xml", "application/atom+xml", ".xml"]
+        }
+      ]
+    }
+  },
+  "protocol_handlers": [{ "protocol": "web+feed", "url": "/?add=%s" }]
+}

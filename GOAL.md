@@ -48,9 +48,11 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
    The app loads no third-party scripts. Secrets are encrypted at rest. Uploaded originals
    are deleted after processing unless the user keeps them. Users can export all their
    data, and deleting an account removes everything.
-8. **Deliver anywhere.** Delivery channels are the web UI, a REST API, a Google
-   Reader–compatible API (so Reeder, NetNewsWire, FeedMe and similar clients work),
-   RSS/Atom/JSON output feeds, signed webhooks, scheduled email digests and OPML.
+8. **Deliver anywhere.** Delivery channels are the web app (installable as a PWA on
+   phones and desktops, with offline reading, a system share target and push
+   notifications), a REST API, a Google Reader–compatible API (so Reeder, NetNewsWire,
+   FeedMe and similar clients work), RSS/Atom/JSON output feeds, signed webhooks,
+   scheduled email digests and OPML.
 
 ## Success criteria (measurable)
 
@@ -66,6 +68,7 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
 | S8 | Every external media URL in rendered content is rewritten to the signed proxy (when enabled) | Sanitizer test |
 | S9 | Standing queries scale: the share of rules fully evaluated per item is far below the total | Percolator candidate-ratio metric exposed |
 | S10 | One command starts the whole platform with no external services | `npm start` or `docker compose up` |
+| S11 | The web app installs as a PWA, reads offline, syncs offline changes and accepts shared links | `npm run test:e2e` |
 
 ## Non-goals (for now)
 
@@ -75,8 +78,8 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
 - Republishing other people's full content publicly. Output feeds default to excerpts.
 - Multi-region active-active deployment. A single node with a durable queue is the first
   target; the plan describes the path to scale out.
-- Native mobile apps. Mobile is served by the responsive web UI and by third-party
-  Google Reader API clients.
+- Native mobile apps. Mobile is served by the installable web app (PWA) and by
+  third-party Google Reader API clients.
 
 ## Constraints & principles
 

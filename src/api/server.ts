@@ -60,6 +60,8 @@ const CSP = [
   "media-src 'self' https: http:",
   "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://w.soundcloud.com https://bandcamp.com https://*.bandcamp.com https://open.spotify.com https://embed.podcasts.apple.com https://www.dailymotion.com https://archive.org https://player.twitch.tv https://embed.ted.com https://www.ted.com",
   "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -225,6 +227,22 @@ export async function buildServer(app: App): Promise<FastifyInstance> {
     reply.code(r.delivered ? 202 : 404).send(r);
   });
 
+  // Web Share Target fallback. The service worker normally handles POST /share (it keeps shared
+  // files); if it isn't active yet, keep the text fields and hand over to the app's /share page.
+  server.post("/share", async (req, reply) => {
+    const fields: Record<string, string> = {};
+    if (req.isMultipart()) {
+      for await (const part of req.parts()) {
+        if (part.type === "field" && ["title", "text", "url"].includes(part.fieldname)) fields[part.fieldname] = String(part.value).slice(0, 4000);
+        else if (part.type === "file") part.file.resume();
+      }
+    } else {
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      for (const k of ["title", "text", "url"]) if (typeof b[k] === "string") fields[k] = (b[k] as string).slice(0, 4000);
+    }
+    reply.redirect(`/share?${new URLSearchParams(fields)}`, 303);
+  });
+
   await registerApiRoutes(server, app);
   await registerGReader(server, app);
 
@@ -233,7 +251,21 @@ export async function buildServer(app: App): Promise<FastifyInstance> {
   const candidates = [path.resolve(here, "../../web/dist"), path.resolve(here, "../../../web/dist"), path.resolve(process.cwd(), "web/dist")];
   const webRoot = candidates.find((p) => fs.existsSync(path.join(p, "index.html")));
   if (webRoot) {
-    await server.register(fastifyStatic, { root: webRoot, prefix: "/", index: ["index.html"], maxAge: "1h" });
+    await server.register(fastifyStatic, {
+      root: webRoot,
+      prefix: "/",
+      index: ["index.html"],
+      cacheControl: false,
+      setHeaders(res, filePath) {
+        // Hashed build assets never change; the shell, manifest and service worker must revalidate.
+        const rel = path.relative(webRoot, filePath).split(path.sep).join("/");
+        if (rel.startsWith("assets/")) res.header("cache-control", "public, max-age=31536000, immutable");
+        else if (rel === "sw.js" || rel.endsWith(".html") || rel.endsWith(".webmanifest")) res.header("cache-control", "no-cache");
+        else res.header("cache-control", "public, max-age=86400");
+        if (rel === "sw.js") res.header("service-worker-allowed", "/");
+        if (rel.endsWith(".webmanifest")) res.header("content-type", "application/manifest+json");
+      },
+    });
     server.setNotFoundHandler((req, reply) => {
       if (req.method === "GET" && !req.url.startsWith("/api/") && !req.url.startsWith("/reader/")) return reply.sendFile("index.html");
       reply.code(404).send({ error: "not found" });

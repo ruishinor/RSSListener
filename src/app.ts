@@ -18,6 +18,7 @@ import { Outputs } from "./delivery/outputs.js";
 import { InboundEmail } from "./ingest/email.js";
 import { Uploads } from "./ingest/uploads.js";
 import { Ai } from "./ai/ai.js";
+import { WebPush } from "./delivery/webpush.js";
 import { Compliance } from "./compliance/compliance.js";
 import { closeBrowser } from "./ingest/browser.js";
 import { log } from "./log.js";
@@ -45,6 +46,7 @@ export class App {
   readonly uploads: Uploads;
   readonly ai: Ai;
   readonly compliance: Compliance;
+  readonly push: WebPush;
   http?: FastifyInstance;
   private timers: NodeJS.Timeout[] = [];
 
@@ -69,6 +71,7 @@ export class App {
     this.uploads = new Uploads(this);
     this.ai = new Ai(this);
     this.compliance = new Compliance(this);
+    this.push = new WebPush(this);
 
     this.rules.setSideEffectHandler((action, rule, itemId, userId) => {
       switch (action.type) {
@@ -77,6 +80,9 @@ export class App {
           break;
         case "email":
           this.queue.enqueue("email.alert", { userId, itemId, ruleId: rule.id }, { dedupeKey: `alert:${rule.id}:${itemId}` });
+          break;
+        case "push":
+          this.queue.enqueue("push", { userId, itemId, ruleId: rule.id }, { dedupeKey: `push:${rule.id}:${itemId}`, maxAttempts: 5 });
           break;
         case "fulltext":
           this.queue.enqueue("fulltext", { itemId }, { dedupeKey: `fulltext:${itemId}` });
@@ -111,6 +117,7 @@ export class App {
     w.register("fulltext", async (p) => void (await this.sources.fullText(p.itemId)), { concurrency: Math.max(1, c >> 1) });
     w.register("websub", (p) => this.websub.request(p.sourceId, p.mode), { concurrency: 2 });
     w.register("webhook", (p) => this.webhooks.deliver(p.deliveryId), { concurrency: 4 });
+    w.register("push", (p) => this.push.ruleAlert(p.userId, p.itemId, p.ruleId), { concurrency: 4 });
     w.register("email.alert", (p) => this.mailer.ruleAlert(p.userId, p.itemId, p.ruleId), { concurrency: 2 });
     w.register("ai", (p) => this.ai.runJob(p), { concurrency: 2, leaseMs: 10 * 60_000 });
     w.register("digest", (p) => this.digests.send(p.digestId), { concurrency: 2, leaseMs: 10 * 60_000 });

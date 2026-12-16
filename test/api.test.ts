@@ -86,6 +86,11 @@ describe("REST API", () => {
     const r = await api("POST", "/api/rules", { name: "Disk", query: "disk", actions: [{ type: "tag", tag: "infra" }], applyToExisting: true });
     expect(r.statusCode).toBe(200);
     expect((await api("GET", "/api/items?stream=tag:infra")).json().items).toHaveLength(1);
+
+    // Toggling one field must not reset the others.
+    const m = (await api("POST", "/api/rules", { name: "Mon", kind: "monitor", query: "deploy", actions: [{ type: "star" }] })).json();
+    const patched = (await api("PATCH", `/api/rules/${m.id}`, { enabled: false })).json();
+    expect(patched).toMatchObject({ kind: "monitor", enabled: false, actions: [{ type: "star" }] });
   });
 
   it("exposes outgoing feeds publicly by unguessable token", async () => {

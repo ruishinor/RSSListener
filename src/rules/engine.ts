@@ -12,6 +12,7 @@ export type RuleAction =
   | { type: "hide" }
   | { type: "webhook"; webhookId?: number }
   | { type: "email" }
+  | { type: "push" }
   | { type: "fulltext" }
   | { type: "summarize" }
   | { type: "translate"; lang: string };
@@ -214,6 +215,7 @@ export function validateActions(input: unknown): RuleAction[] {
       case "read":
       case "hide":
       case "email":
+      case "push":
       case "fulltext":
       case "summarize":
         return { type: a.type };

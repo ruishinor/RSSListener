@@ -64,7 +64,7 @@ export class Mailer {
     const sent = Number(kvGet(this.app.db, hourKey) ?? "0");
     if (sent >= ALERTS_PER_HOUR) return;
     kvSet(this.app.db, hourKey, String(sent + 1), 2 * 3600_000);
-    const link = `${this.app.cfg.publicUrl}/#/item/${itemId}`;
+    const link = `${this.app.cfg.publicUrl}/?item=${itemId}`;
     await this.send({
       to: user.email,
       subject: `[${rule.name}] ${item.title}`,

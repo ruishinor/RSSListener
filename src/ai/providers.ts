@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { fetch as ufetch, FormData } from "undici";
+import { fetch as ufetch, FormData, type Dispatcher } from "undici";
+import { agentFor, assertAllowedHost } from "../ingest/fetch.js";
 import { summarizeExtractive } from "./extractive.js";
 
 /**
@@ -66,7 +67,21 @@ export class OpenAICompatProvider implements AiProvider {
     private apiKey: string | undefined,
     readonly local: boolean,
     readonly userKey: boolean,
+    /** Set for user-supplied endpoints: apply the SSRF guard like any other outbound fetch. */
+    private guard?: { allowPrivate: boolean },
   ) {}
+
+  private transport(): { dispatcher?: Dispatcher; redirect?: "error" } {
+    if (!this.guard) return {};
+    assertAllowedHost(new URL(this.baseUrl), this.guard.allowPrivate);
+    return { dispatcher: agentFor(this.guard.allowPrivate), redirect: "error" };
+  }
+
+  private async failure(res: { status: number; text: () => Promise<string> }, what: string): Promise<Error> {
+    // Only echo the response body for operator-configured endpoints; user endpoints get the status alone.
+    const detail = this.guard ? "" : ` ${(await res.text()).slice(0, 200)}`;
+    return new Error(`${this.name}: ${what}HTTP ${res.status}${detail}`);
+  }
 
   private headers(): Record<string, string> {
     const h: Record<string, string> = { "content-type": "application/json" };
@@ -87,8 +102,9 @@ export class OpenAICompatProvider implements AiProvider {
         ],
       }),
       signal: AbortSignal.timeout(180_000),
+      ...this.transport(),
     });
-    if (!res.ok) throw new Error(`${this.name}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw await this.failure(res, "");
     const j: any = await res.json();
     const text = j?.choices?.[0]?.message?.content;
     if (typeof text !== "string") throw new Error(`${this.name}: unexpected response`);
@@ -102,8 +118,8 @@ export class OpenAICompatProvider implements AiProvider {
     form.append("model", this.model);
     form.append("response_format", "text");
     const headers = this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : undefined;
-    const res = await ufetch(`${this.baseUrl.replace(/\/$/, "")}/audio/transcriptions`, { method: "POST", body: form, headers, signal: AbortSignal.timeout(30 * 60_000) });
-    if (!res.ok) throw new Error(`${this.name}: transcription HTTP ${res.status}`);
+    const res = await ufetch(`${this.baseUrl.replace(/\/$/, "")}/audio/transcriptions`, { method: "POST", body: form, headers, signal: AbortSignal.timeout(30 * 60_000), ...this.transport() });
+    if (!res.ok) throw await this.failure(res, "transcription ");
     return { text: (await res.text()).trim(), inputTokens: 0, outputTokens: 0, model: this.model };
   }
 }
@@ -115,11 +131,12 @@ export class AnthropicProvider implements AiProvider {
   constructor(
     readonly id: string,
     readonly name: string,
-    apiKey: string,
+    apiKey: string | undefined,
     private model: string,
     readonly userKey: boolean,
   ) {
-    this.client = new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000 });
+    // Without an explicit key the SDK resolves credentials itself (env vars or an `ant auth login` profile).
+    this.client = new Anthropic({ ...(apiKey ? { apiKey } : {}), maxRetries: 2, timeout: 120_000 });
   }
 
   async complete(req: CompletionRequest): Promise<CompletionResult> {

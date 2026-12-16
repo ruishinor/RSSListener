@@ -66,7 +66,7 @@ export class Ai {
     if (!["anthropic", "openai-compatible", "whisper"].includes(input.provider)) throw new Error("unknown provider");
     if (input.provider === "anthropic" && !input.apiKey) throw new Error("an API key is required");
     if (input.provider !== "anthropic" && !input.baseUrl) throw new Error("a base URL is required");
-    if (input.baseUrl) new URL(input.baseUrl);
+    if (input.baseUrl && !/^https?:$/.test(new URL(input.baseUrl).protocol)) throw new Error("base URL must use http or https");
     const r = this.app.db.run(
       "INSERT INTO ai_credentials(user_id, provider, name, base_url, model, api_key_enc, created_at) VALUES (?,?,?,?,?,?,?)",
       userId,
@@ -95,7 +95,9 @@ export class Ai {
   private credentialProvider(c: CredentialRow): AiProvider {
     const key = c.api_key_enc ? decryptSecret(this.app.cfg.secretKey, c.api_key_enc) : undefined;
     if (c.provider === "anthropic") return new AnthropicProvider(`cred:${c.id}`, c.name, key!, c.model || this.app.cfg.ai.anthropicModel, true);
-    return new OpenAICompatProvider(`cred:${c.id}`, c.name, c.base_url!, c.model || (c.provider === "whisper" ? "whisper-1" : "llama3.1"), key, isLocalUrl(c.base_url!), true);
+    return new OpenAICompatProvider(`cred:${c.id}`, c.name, c.base_url!, c.model || (c.provider === "whisper" ? "whisper-1" : "llama3.1"), key, isLocalUrl(c.base_url!), true, {
+      allowPrivate: this.app.cfg.fetch.allowPrivateNetworks,
+    });
   }
 
   /** Providers in the user's preferred order; the extractive summarizer is always last. */
@@ -107,7 +109,7 @@ export class Ai {
     for (const entry of order) {
       if (entry === "local" && cfg.openaiCompatUrl && cfg.openaiCompatModel) {
         out.push(new OpenAICompatProvider("local", "Local model", cfg.openaiCompatUrl, cfg.openaiCompatModel, cfg.openaiCompatApiKey, isLocalUrl(cfg.openaiCompatUrl), false));
-      } else if (entry === "anthropic" && cfg.anthropicApiKey) {
+      } else if (entry === "anthropic" && cfg.anthropicEnabled) {
         out.push(new AnthropicProvider("anthropic", "Claude", cfg.anthropicApiKey, cfg.anthropicModel, false));
       } else if (entry.startsWith("cred:") && userId) {
         const c = this.app.db.get<CredentialRow>("SELECT * FROM ai_credentials WHERE id=? AND user_id=?", Number(entry.slice(5)), userId);
