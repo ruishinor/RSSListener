@@ -13,7 +13,7 @@ export function exportOpml(app: App, userId: number, folder?: string): string {
   const x = (s: string | null | undefined) => encodeXML(s ?? "");
   const outline = (s: (typeof subs)[number]) => {
     const name = s.title ?? s.stitle ?? s.url;
-    return `<outline type="rss" text="${x(name)}" title="${x(name)}" xmlUrl="${x(s.url)}"${s.site_url ? ` htmlUrl="${x(s.site_url)}"` : ""}${s.kind !== "feed" ? ` readerKind="${x(s.kind)}"` : ""}/>`;
+    return `<outline type="rss" text="${x(name)}" title="${x(name)}" xmlUrl="${x(s.url)}"${s.site_url ? ` htmlUrl="${x(s.site_url)}"` : ""}${s.kind !== "feed" ? ` rsslistenerKind="${x(s.kind)}"` : ""}/>`;
   };
   const folders = new Map<string, typeof subs>();
   const loose: typeof subs = [];
@@ -28,7 +28,7 @@ export function exportOpml(app: App, userId: number, folder?: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
   <head>
-    <title>${x(folder ? `Reader subscriptions: ${folder}` : "Reader subscriptions")}</title>
+    <title>${x(folder ? `RSSListener subscriptions: ${folder}` : "RSSListener subscriptions")}</title>
     <dateCreated>${new Date().toUTCString()}</dateCreated>
   </head>
   <body>
@@ -44,7 +44,7 @@ export function parseOpml(xmlText: string): Array<{ url: string; title?: string;
   for (const o of findAll(doc, (e) => e.name.toLowerCase() === "outline" && !!attr(e, "xmlUrl"))) {
     const parent = o.parent as Element | null;
     const folder = parent && parent.name?.toLowerCase() === "outline" && !attr(parent, "xmlUrl") ? (attr(parent, "title") ?? attr(parent, "text")) : undefined;
-    out.push({ url: attr(o, "xmlUrl")!, title: attr(o, "title") ?? attr(o, "text"), folder, kind: attr(o, "readerKind") });
+    out.push({ url: attr(o, "xmlUrl")!, title: attr(o, "title") ?? attr(o, "text"), folder, kind: attr(o, "rsslistenerKind") });
   }
   return out;
 }

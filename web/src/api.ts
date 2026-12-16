@@ -153,7 +153,7 @@ export class ApiError extends Error {
 export const isOfflineError = (e: unknown) => e instanceof TypeError || (e instanceof ApiError && e.status === 503 && e.message === "offline");
 
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
-  const headers: Record<string, string> = { "x-requested-with": "reader", accept: "application/json" };
+  const headers: Record<string, string> = { "x-requested-with": "rsslistener", accept: "application/json" };
   let body: BodyInit | undefined;
   if (opts.body instanceof FormData) body = opts.body;
   else if (opts.body !== undefined) {
@@ -176,7 +176,7 @@ interface OutboxEntry {
   body: unknown;
   at: number;
 }
-const OUTBOX = "reader-outbox";
+const OUTBOX = "rsslistener-outbox";
 
 function readOutbox(): OutboxEntry[] {
   try {

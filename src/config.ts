@@ -129,7 +129,7 @@ function loadSecret(dataDir: string): Buffer {
 export function loadConfig(overrides: Partial<Record<string, string>> = {}): Config {
   for (const [k, v] of Object.entries(overrides)) if (v !== undefined) process.env[k] = v;
   const nodeEnv = (env("NODE_ENV", "development") as Config["env"]) ?? "development";
-  const dataDir = path.resolve(env("READER_DATA_DIR", "./data")!);
+  const dataDir = path.resolve(env("RSSLISTENER_DATA_DIR", "./data")!);
   fs.mkdirSync(dataDir, { recursive: true });
   const port = envInt("PORT", 8080);
   const publicUrlEnv = env("PUBLIC_URL");
@@ -143,7 +143,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): Con
   return {
     env: nodeEnv,
     dataDir,
-    dbPath: env("READER_DB", path.join(dataDir, "reader.db"))!,
+    dbPath: env("RSSLISTENER_DB", path.join(dataDir, "rsslistener.db"))!,
     host: env("HOST", "0.0.0.0")!,
     port,
     publicUrl,
@@ -154,7 +154,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): Con
     fetch: {
       userAgent: env(
         "USER_AGENT",
-        `ReaderBot/0.1 (+${publicUrl}; feed fetcher; respects robots.txt for scraping)`,
+        `RSSListenerBot/0.1 (+${publicUrl}; feed fetcher; respects robots.txt for scraping)`,
       )!,
       timeoutMs: envInt("FETCH_TIMEOUT_MS", 20000),
       maxBytes: envInt("FETCH_MAX_BYTES", 15 * 1024 * 1024),
@@ -170,7 +170,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): Con
       inboundHttpSecret: env("INBOUND_HTTP_SECRET"),
       maxMessageBytes: envInt("SMTP_MAX_BYTES", 25 * 1024 * 1024),
       outbound: env("SMTP_URL", "file")!,
-      from: env("MAIL_FROM", "Reader <reader@localhost>")!,
+      from: env("MAIL_FROM", "RSSListener <rsslistener@localhost>")!,
     },
     mediaProxy: {
       mode: (env("MEDIA_PROXY", "all") as MediaProxyMode) ?? "all",

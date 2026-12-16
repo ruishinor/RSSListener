@@ -188,7 +188,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   server.get("/api/me/export", async (req, reply) => {
     const u = requireUser(req, reply);
     app.users.audit(u.id, "export", undefined, req.ip);
-    reply.header("content-disposition", `attachment; filename="reader-export-${new Date().toISOString().slice(0, 10)}.json"`);
+    reply.header("content-disposition", `attachment; filename="rsslistener-export-${new Date().toISOString().slice(0, 10)}.json"`);
     return app.compliance.exportUser(u.id);
   });
 
@@ -489,7 +489,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   });
   server.post("/api/webhooks/:id/test", async (req, reply) => {
     const u = requireUser(req, reply);
-    return { queued: app.webhooks.emit(u.id, "webhook.test", { message: "Hello from Reader" }, P.parse(req.params).id) };
+    return { queued: app.webhooks.emit(u.id, "webhook.test", { message: "Hello from RSSListener" }, P.parse(req.params).id) };
   });
   server.get("/api/webhooks/:id/deliveries", async (req, reply) => app.webhooks.deliveries(requireUser(req, reply).id, P.parse(req.params).id));
 
@@ -571,7 +571,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   });
   server.post("/api/push/test", async (req, reply) => {
     const u = requireUser(req, reply);
-    return app.push.notify(u.id, { title: "Reader", body: "Notifications are working.", url: "/", tag: "test" }, { rateLimit: false });
+    return app.push.notify(u.id, { title: "RSSListener", body: "Notifications are working.", url: "/", tag: "test" }, { rateLimit: false });
   });
 
   // ─── uploads, save, OPML ─────────────────────────────────────────────────
@@ -621,8 +621,8 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
       .parse(req.query);
     const items = withContent(app, u.id, collectItems(app, u.id, { stream: q.stream, query: q.q, limit: q.limit, unreadOnly: q.unread === "1" }), q.content);
     app.users.audit(u.id, "export.items", { stream: q.stream, format: q.format, count: items.length }, req.ip);
-    if (q.view === "1" && q.format === "html") return viewFile(reply, u.id, q.title?.trim() || "Reader export", items, q.content);
-    return sendFile(reply, renderItems(app, u.id, q.title?.trim() || "Reader export", items, q.format, q.content));
+    if (q.view === "1" && q.format === "html") return viewFile(reply, u.id, q.title?.trim() || "RSSListener export", items, q.content);
+    return sendFile(reply, renderItems(app, u.id, q.title?.trim() || "RSSListener export", items, q.format, q.content));
   });
   server.get("/api/export/items/:id", async (req, reply) => {
     const u = requireUser(req, reply);
@@ -640,7 +640,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
   server.get("/api/export/rules", async (req, reply) => {
     const u = requireUser(req, reply);
     const body = JSON.stringify(exportRules(app, u.id), null, 2);
-    return sendFile(reply, { filename: `reader-rules-${new Date().toISOString().slice(0, 10)}.json`, contentType: "application/json; charset=utf-8", body: Buffer.from(body) });
+    return sendFile(reply, { filename: `rsslistener-rules-${new Date().toISOString().slice(0, 10)}.json`, contentType: "application/json; charset=utf-8", body: Buffer.from(body) });
   });
   server.post("/api/import/rules", async (req, reply) => {
     const u = requireUser(req, reply);
@@ -651,7 +651,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
       try {
         data = JSON.parse((await file.toBuffer()).toString("utf8"));
       } catch {
-        throw new HttpError(400, "This file is not a rules file from Reader.");
+        throw new HttpError(400, "This file is not a rules file from RSSListener.");
       }
     }
     try {
@@ -668,7 +668,7 @@ export async function registerApiRoutes(server: FastifyInstance, app: App): Prom
 
   server.get("/api/opml/export", async (req, reply) => {
     const u = requireUser(req, reply);
-    reply.header("content-disposition", 'attachment; filename="reader-subscriptions.opml"').type("text/x-opml; charset=utf-8");
+    reply.header("content-disposition", 'attachment; filename="rsslistener-subscriptions.opml"').type("text/x-opml; charset=utf-8");
     return exportOpml(app, u.id);
   });
   server.post("/api/opml/import", async (req, reply) => {

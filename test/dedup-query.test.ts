@@ -257,11 +257,11 @@ describe("scheduler", () => {
 });
 
 describe("robots.txt", () => {
-  const groups = parseRobots(`User-agent: *\nDisallow: /private\nAllow: /private/ok\n\nUser-agent: ReaderBot\nDisallow: /nobots\nDisallow: /*.pdf$\n`);
+  const groups = parseRobots(`User-agent: *\nDisallow: /private\nAllow: /private/ok\n\nUser-agent: RSSListenerBot\nDisallow: /nobots\nDisallow: /*.pdf$\n`);
   it("uses the most specific group and longest match", () => {
-    expect(isAllowed(groups, "ReaderBot/0.1", "/nobots/x")).toBe(false);
-    expect(isAllowed(groups, "ReaderBot/0.1", "/private")).toBe(true);
-    expect(isAllowed(groups, "ReaderBot/0.1", "/doc.pdf")).toBe(false);
+    expect(isAllowed(groups, "RSSListenerBot/0.1", "/nobots/x")).toBe(false);
+    expect(isAllowed(groups, "RSSListenerBot/0.1", "/private")).toBe(true);
+    expect(isAllowed(groups, "RSSListenerBot/0.1", "/doc.pdf")).toBe(false);
     expect(isAllowed(groups, "OtherBot", "/private/x")).toBe(false);
     expect(isAllowed(groups, "OtherBot", "/private/ok/1")).toBe(true);
   });

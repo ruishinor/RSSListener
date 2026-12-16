@@ -203,7 +203,7 @@ function toMarkdown(title: string, items: ExportItem[], content: ItemContent, fm
         .join("\n"),
     );
   } else {
-    parts.push(`# ${mdEscape(title)}`, `Exported from Reader on ${fmt(now())}. ${items.length} article${items.length === 1 ? "" : "s"}.`);
+    parts.push(`# ${mdEscape(title)}`, `Exported from RSSListener on ${fmt(now())}. ${items.length} article${items.length === 1 ? "" : "s"}.`);
   }
   for (const i of items) {
     const h = single ? "#" : "##";
@@ -310,7 +310,7 @@ function toHtml(title: string, items: ExportItem[], content: ItemContent, fmt: D
 </head>
 <body>
 ${view ? `<p class="print-hint">To save as PDF: press <b>Ctrl+P</b> (<b>⌘P</b> on a Mac), or use your browser's Print menu, then choose <b>Save as PDF</b>.</p>` : ""}
-${single ? "" : `<h1>${e(title)}</h1><p class="intro">Exported from Reader on ${e(fmt(now()))} · ${items.length} article${items.length === 1 ? "" : "s"}</p>`}
+${single ? "" : `<h1>${e(title)}</h1><p class="intro">Exported from RSSListener on ${e(fmt(now()))} · ${items.length} article${items.length === 1 ? "" : "s"}</p>`}
 ${toc}
 ${articles}
 </body>
@@ -322,7 +322,7 @@ ${articles}
 
 export function exportSubscriptions(app: App, userId: number, format: "opml" | "csv", folder?: string): ExportFile {
   const date = new Date().toISOString().slice(0, 10);
-  const name = folder ? `reader-${slug(folder)}-${date}` : `reader-subscriptions-${date}`;
+  const name = folder ? `rsslistener-${slug(folder)}-${date}` : `rsslistener-subscriptions-${date}`;
   if (format === "opml") {
     const xml = exportOpml(app, userId, folder);
     return { filename: `${name}.opml`, contentType: "text/x-opml; charset=utf-8", body: Buffer.from(xml) };
@@ -359,7 +359,7 @@ export function exportRules(app: App, userId: number) {
     userId,
   );
   return {
-    format: "reader-rules",
+    format: "rsslistener-rules",
     version: 1,
     exportedAt: new Date().toISOString(),
     rules: rows.map((r) => ({
@@ -376,7 +376,7 @@ export function exportRules(app: App, userId: number) {
 
 export function importRules(app: App, userId: number, data: unknown): { imported: number; skipped: Array<{ name: string; reason: string }> } {
   const doc = data as { format?: string; rules?: unknown };
-  if (!doc || typeof doc !== "object" || !Array.isArray(doc.rules)) throw new Error("This is not a rules file from Reader.");
+  if (!doc || typeof doc !== "object" || !Array.isArray(doc.rules)) throw new Error("This is not a rules file from RSSListener.");
   const existing = new Set(app.db.all<{ name: string; query: string }>("SELECT name, query FROM rules WHERE user_id=?", userId).map((r) => `${r.name}\u0000${r.query}`));
   let imported = 0;
   const skipped: Array<{ name: string; reason: string }> = [];
@@ -455,7 +455,7 @@ export function exportEverything(app: App, userId: number): ExportFile {
   }
 
   const readme: Array<string | null> = [
-    "Your Reader export",
+    "Your RSSListener export",
     `Made on ${new Date().toUTCString()}`,
     "",
     "What is inside:",
@@ -466,10 +466,10 @@ export function exportEverything(app: App, userId: number): ExportFile {
     "  kept-articles.csv    A list of the same articles for Excel, Numbers or Google Sheets.",
     "  subscriptions.opml   Your subscriptions. Import this file into almost any feed reader.",
     "  subscriptions.csv    Your subscriptions as a spreadsheet.",
-    "  rules.json           Your rules and alerts. Import it again in Reader: Rules & alerts, then Import.",
+    "  rules.json           Your rules and alerts. Import it again in RSSListener: Rules & alerts, then Import.",
     "  account.json         Everything else stored about your account, as data (settings, history, devices).",
     originals ? "  uploaded-files/      Original files you chose to keep when you uploaded them." : null,
-    skippedOriginals ? `                       ${skippedOriginals} large file(s) were left out. Download them one by one in Reader.` : null,
+    skippedOriginals ? `                       ${skippedOriginals} large file(s) were left out. Download them one by one in RSSListener.` : null,
     "",
     "Passwords, keys and secret addresses are not included.",
     "",
@@ -477,7 +477,7 @@ export function exportEverything(app: App, userId: number): ExportFile {
   add("README.txt", readme.filter((l) => l !== null).join("\r\n"));
   // README first, so it is the first thing people see.
   files.unshift(files.pop()!);
-  return { filename: `reader-export-${date}.zip`, contentType: "application/zip", body: zip(files) };
+  return { filename: `rsslistener-export-${date}.zip`, contentType: "application/zip", body: zip(files) };
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -645,7 +645,7 @@ export function slug(s: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "reader-export"
+      .slice(0, 60) || "rsslistener-export"
   );
 }
 

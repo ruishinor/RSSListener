@@ -8,7 +8,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
-    READER_DATA_DIR=/data \
+    RSSLISTENER_DATA_DIR=/data \
     PORT=8080 \
     SMTP_INBOUND_PORT=2525
 WORKDIR /app

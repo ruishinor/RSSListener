@@ -175,7 +175,7 @@ export class Sources {
       const r = this.db.run(
         `INSERT INTO sources(kind, url, key, owner_user_id, title, next_fetch_at, created_at, updated_at, push_token) VALUES (?,?,?,?,?,?,?,?,?)`,
         kind,
-        url ?? `reader://${kind}/${encodeURIComponent(keyPart)}`,
+        url ?? `rsslistener://${kind}/${encodeURIComponent(keyPart)}`,
         key,
         userId,
         title,

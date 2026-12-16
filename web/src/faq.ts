@@ -15,7 +15,7 @@ export interface FaqEntry {
 export interface FaqSection {
   id: string;
   title: string;
-  /** Only for people who run their own Reader server. */
+  /** Only for people who run their own RSSListener server. */
   serverOwners?: boolean;
   entries: FaqEntry[];
 }
@@ -26,26 +26,26 @@ export const FAQ: FaqSection[] = [
     title: "The basics",
     entries: [
       {
-        q: "What is Reader?",
-        a: `Reader collects new articles, posts, videos and newsletters from the places you choose, and shows them in one list. You don't need to visit each website to see what is new.
+        q: "What is RSSListener?",
+        a: `RSSListener collects new articles, posts, videos and newsletters from the places you choose, and shows them in one list. You don't need to visit each website to see what is new.
 
 It can also tell you when a web page changes, find articles about a topic for you, and send new articles to other apps.`,
       },
       {
         q: "What is a feed?",
-        a: `A feed is a list of the newest articles that a website publishes for apps like Reader. Most blogs, news sites, podcasts and YouTube channels have one. You may see it called RSS or Atom.
+        a: `A feed is a list of the newest articles that a website publishes for apps like RSSListener. Most blogs, news sites, podcasts and YouTube channels have one. You may see it called RSS or Atom.
 
-You don't need to find the feed yourself. Paste the normal address of the website, and Reader finds it.`,
+You don't need to find the feed yourself. Paste the normal address of the website, and RSSListener finds it.`,
       },
       {
-        q: "Does Reader cost money? Are there ads?",
-        a: `There are no ads, and Reader does not sell your data. The person or company that runs your Reader server decides about prices and limits. AI features can cost money if they use a paid AI service; see the AI questions below.`,
+        q: "Does RSSListener cost money? Are there ads?",
+        a: `There are no ads, and RSSListener does not sell your data. The person or company that runs your RSSListener server decides about prices and limits. AI features can cost money if they use a paid AI service; see the AI questions below.`,
       },
       {
-        q: "Can I use Reader on my phone?",
-        a: `Yes. Open Reader in your phone's browser and choose "Add to Home Screen" (iPhone: the Share button, then "Add to Home Screen"; Android: the browser menu, then "Install app"). Reader then opens like a normal app.
+        q: "Can I use RSSListener on my phone?",
+        a: `Yes. Open RSSListener in your phone's browser and choose "Add to Home Screen" (iPhone: the Share button, then "Add to Home Screen"; Android: the browser menu, then "Install app"). RSSListener then opens like a normal app.
 
-You can also use other reading apps with your Reader account. See "Can I use another app to read?" below.`,
+You can also use other reading apps with your RSSListener account. See "Can I use another app to read?" below.`,
       },
       {
         q: "What are the keyboard shortcuts?",
@@ -83,49 +83,49 @@ Some closed platforms only work if the server owner has set up a helper service 
       },
       {
         q: "The website has no feed. Can I still follow it?",
-        a: `Yes. Reader offers up to three ways:
+        a: `Yes. RSSListener offers up to three ways:
 
-- **Finds new articles:** Reader looks at the page and finds the list of articles by itself.
-- **You pick the parts:** you tell Reader which parts of the page are the articles. This needs a little technical knowledge (CSS selectors). The (i) next to the boxes explains how.
-- **Alerts on changes:** Reader tells you when the text on the page changes. This is good for prices, stock, job lists or opening hours.`,
+- **Finds new articles:** RSSListener looks at the page and finds the list of articles by itself.
+- **You pick the parts:** you tell RSSListener which parts of the page are the articles. This needs a little technical knowledge (CSS selectors). The (i) next to the boxes explains how.
+- **Alerts on changes:** RSSListener tells you when the text on the page changes. This is good for prices, stock, job lists or opening hours.`,
       },
       {
-        q: "How do I read newsletters in Reader?",
-        a: `Go to "+ Add", then "Newsletters". You get a private email address. Use it when you sign up for a newsletter. New issues then arrive in Reader instead of your inbox. Each sender gets its own place in the "Newsletters" folder.
+        q: "How do I read newsletters in RSSListener?",
+        a: `Go to "+ Add", then "Newsletters". You get a private email address. Use it when you sign up for a newsletter. New issues then arrive in RSSListener instead of your inbox. Each sender gets its own place in the "Newsletters" folder.
 
 To sort newsletters into a folder, add "+folder name" before the @ in the address.`,
       },
       {
         q: "Can I save a single article to read later?",
-        a: `Yes. Go to "+ Add", then "Save a page", and paste the address. Reader keeps a clean copy of the article, even if the website changes or deletes it later.
+        a: `Yes. Go to "+ Add", then "Save a page", and paste the address. RSSListener keeps a clean copy of the article, even if the website changes or deletes it later.
 
-On a phone with Reader installed, use the Share button in any app and choose Reader.`,
+On a phone with RSSListener installed, use the Share button in any app and choose RSSListener.`,
       },
       {
         q: "Can I upload files?",
-        a: `Yes: PDF files, saved emails (.eml), web pages, Markdown and text files, and feed files. Reader keeps the text so you can read and search it. The file itself is deleted after that, unless you choose "Keep the original file".`,
+        a: `Yes: PDF files, saved emails (.eml), web pages, Markdown and text files, and feed files. RSSListener keeps the text so you can read and search it. The file itself is deleted after that, unless you choose "Keep the original file".`,
       },
       {
-        q: "Can other apps send things to Reader?",
+        q: "Can other apps send things to RSSListener?",
         a: `Yes. Go to "+ Add", then "From other apps", to get a private address. Automation tools (Zapier, IFTTT, n8n, Make), scripts, alerts from servers and build tools can send messages to it. They show up like articles.`,
       },
       {
         q: "How do I move from another feed reader?",
-        a: `In your old reader, find "Export" or "OPML" and download the file. In Reader, go to "+ Add", then "Move from another reader", and choose that file. Your subscriptions and folders are copied.`,
+        a: `In your old reader, find "Export" or "OPML" and download the file. In RSSListener, go to "+ Add", then "Move from another reader", and choose that file. Your subscriptions and folders are copied.`,
       },
       {
         q: "Why do I only see the first lines of an article?",
         a: `Some websites only share the start of each article. Click "Full text" on the article to get the rest from the website. To always do this for a subscription, open "Manage subscriptions", edit it, and turn on "Get the whole article".`,
       },
       {
-        q: "How often does Reader check for new articles?",
-        a: `It depends on the source. Sources that publish often are checked every few minutes. Quiet sources are checked less often. Some sites tell Reader right away when they publish; they are marked "instant" and update within seconds.`,
+        q: "How often does RSSListener check for new articles?",
+        a: `It depends on the source. Sources that publish often are checked every few minutes. Quiet sources are checked less often. Some sites tell RSSListener right away when they publish; they are marked "instant" and update within seconds.`,
       },
       {
         q: "A subscription says \"Having problems\" or \"Not working\". What can I do?",
-        a: `"Having problems" often fixes itself: the website may be down for a while, and Reader keeps trying. "Not working" means it failed for a long time. Open the website to check that it still exists. If it moved, remove the subscription and add the new address.
+        a: `"Having problems" often fixes itself: the website may be down for a while, and RSSListener keeps trying. "Not working" means it failed for a long time. Open the website to check that it still exists. If it moved, remove the subscription and add the new address.
 
-"Blocked" means the website does not allow automatic reading. Reader respects that.`,
+"Blocked" means the website does not allow automatic reading. RSSListener respects that.`,
       },
     ],
   },
@@ -135,13 +135,13 @@ On a phone with Reader installed, use the Share button in any app and choose Rea
     entries: [
       {
         q: "Why do I see one article when several sites wrote about the same story?",
-        a: `Reader notices when different sites publish the same or a very similar story. It shows the story once and lists the other versions under "Also covered by". This keeps your list short.
+        a: `RSSListener notices when different sites publish the same or a very similar story. It shows the story once and lists the other versions under "Also covered by". This keeps your list short.
 
 You can change this in Settings → General, or for one subscription in "Manage subscriptions".`,
       },
       {
         q: "Can I read without internet?",
-        a: `Yes, after you have opened Reader once on the device. Reader saves your newest unread articles. Without internet you can read them, star them and mark them as read. Your changes are sent when you are back online.
+        a: `Yes, after you have opened RSSListener once on the device. RSSListener saves your newest unread articles. Without internet you can read them, star them and mark them as read. Your changes are sent when you are back online.
 
 You can turn this off in Settings → This device.`,
       },
@@ -151,7 +151,7 @@ You can turn this off in Settings → This device.`,
       },
       {
         q: "Can I get notifications?",
-        a: `Yes. Turn them on in Settings → This device. Then, in a rule or alert, choose "Notify my phone or computer". On iPhone and iPad, install Reader to the Home Screen first.`,
+        a: `Yes. Turn them on in Settings → This device. Then, in a rule or alert, choose "Notify my phone or computer". On iPhone and iPad, install RSSListener to the Home Screen first.`,
       },
     ],
   },
@@ -205,8 +205,8 @@ A **rule** does something with new articles from your subscriptions: add a tag, 
         a: `It can summarize an article, translate it, write down what is said in a podcast or video (a transcript), and write a short overview for email summaries. You can use it by hand on one article, or let a rule do it for new articles.`,
       },
       {
-        q: "Which AI does Reader use?",
-        a: `Reader works with many AI providers. The server owner can set one up for everyone, and you can add your own in Settings → AI:
+        q: "Which AI does RSSListener use?",
+        a: `RSSListener works with many AI providers. The server owner can set one up for everyone, and you can add your own in Settings → AI:
 
 - **OpenAI-compatible API:** this works with most AI services (for example OpenAI, Mistral, Groq, OpenRouter and Google) and with AI apps on your own computer (Ollama, LM Studio).
 - **Anthropic API:** for Claude.
@@ -215,7 +215,7 @@ You choose the order. If the first AI fails, the next one is tried.`,
       },
       {
         q: "Do I need AI at all?",
-        a: `No. Without any AI, Reader still makes short summaries: it picks the most important sentences from the article. Everything else in Reader works without AI.`,
+        a: `No. Without any AI, RSSListener still makes short summaries: it picks the most important sentences from the article. Everything else in RSSListener works without AI.`,
       },
       {
         q: "Does the AI see my data? Is it private?",
@@ -223,7 +223,7 @@ You choose the order. If the first AI fails, the next one is tried.`,
 
 For full privacy, use an AI that runs on your own computer or network, and turn on "Only use AI on my own network" in Settings → AI. Then no text ever leaves your network.
 
-Reader tells the AI to treat articles as text to work on, not as instructions to follow.`,
+RSSListener tells the AI to treat articles as text to work on, not as instructions to follow.`,
       },
       {
         q: "What does AI cost?",
@@ -233,7 +233,7 @@ Results are saved, so asking for the same summary again costs nothing.`,
       },
       {
         q: "Where do I get an API key?",
-        a: `On the website of the AI service, after you sign in, usually under "API keys". Copy the key into Settings → AI. Reader stores it encrypted and never shows it again.`,
+        a: `On the website of the AI service, after you sign in, usually under "API keys". Copy the key into Settings → AI. RSSListener stores it encrypted and never shows it again.`,
       },
     ],
   },
@@ -243,7 +243,7 @@ Results are saved, so asking for the same summary again costs nothing.`,
     entries: [
       {
         q: "Can websites see what I read?",
-        a: `Much less than usual. Reader removes hidden trackers and tracking codes from links. Images and videos load through the Reader server, so websites don't see your IP address or when you read. You can change this in Settings → General.
+        a: `Much less than usual. RSSListener removes hidden trackers and tracking codes from links. Images and videos load through the RSSListener server, so websites don't see your IP address or when you read. You can change this in Settings → General.
 
 When you open the original website, that website can see your visit as normal.`,
       },
@@ -263,7 +263,7 @@ You can also export the list you are looking at (the ⤓ button above the list) 
         a: `Open the article, click the ⤓ button and choose "Save as PDF…". A printable page opens. Press Ctrl+P (⌘P on a Mac) and choose "Save as PDF". To save many articles in one PDF, use the ⤓ button above the list.`,
       },
       {
-        q: "What does Reader keep, and for how long?",
+        q: "What does RSSListener keep, and for how long?",
         a: `Starred and tagged articles, saved pages, uploads and newsletters are kept until you remove them. Other read articles are removed after a while (90 days by default). Uploaded files are deleted after their text is read, unless you choose to keep them.`,
       },
       {
@@ -278,7 +278,7 @@ You can also export the list you are looking at (the ⤓ button above the list) 
     entries: [
       {
         q: "Can I use another app to read?",
-        a: `Yes. Many reading apps can connect to Reader, for example Reeder, NetNewsWire, ReadKit, FeedMe, Read You and FluentReader. In the app, add an account of type "FreshRSS" or "Google Reader API". Use the address shown in Settings → Other reader apps, with your email and password. What you read and star stays in sync.`,
+        a: `Yes. Many reading apps can connect to RSSListener, for example Reeder, NetNewsWire, ReadKit, FeedMe, Read You and FluentReader. In the app, add an account of type "FreshRSS" or "Google Reader API". Use the address shown in Settings → Other reader apps, with your email and password. What you read and star stays in sync.`,
       },
       {
         q: "Can I share a list of articles with others?",
@@ -296,8 +296,8 @@ You can also export the list you are looking at (the ⤓ button above the list) 
     serverOwners: true,
     entries: [
       {
-        q: "How do I run my own Reader?",
-        a: `The easiest way is Docker: \`docker compose up -d\`. Reader then runs on port 8080. Without Docker you need Node.js 22: \`npm ci\`, \`npm run build\`, then \`npm start\`. The README explains all settings. Back up the \`data\` folder: it holds the database and the secret keys.`,
+        q: "How do I run my own RSSListener?",
+        a: `The easiest way is Docker: \`docker compose up -d\`. RSSListener then runs on port 8080. Without Docker you need Node.js 22: \`npm ci\`, \`npm run build\`, then \`npm start\`. The README explains all settings. Back up the \`data\` folder: it holds the database and the secret keys.`,
       },
       {
         q: "How do I set up AI for everyone?",
@@ -312,17 +312,17 @@ For several AIs, use \`AI_1_API\`, \`AI_2_API\` and so on. They are tried in tha
       },
       {
         q: "Should I turn on browser rendering for JavaScript-heavy sites?",
-        a: `Only if your users need it. Some websites only show their content after running scripts in the browser. With \`BROWSER_RENDERING=true\`, Reader can open such pages in a real (headless) browser.
+        a: `Only if your users need it. Some websites only show their content after running scripts in the browser. With \`BROWSER_RENDERING=true\`, RSSListener can open such pages in a real (headless) browser.
 
 It helps with "watch this page" cases: prices, stock, job boards, and sites built only with JavaScript. It adds little for normal reading, because most sites publish feeds.
 
 It costs a lot more than a normal check: it uses much more memory and CPU, it is slower, and some sites block automated browsers. That is why it is off by default, and users choose it per page.
 
-Reader tries a cheaper step first. Many JavaScript sites still put their content in the page as hidden data for search engines (JSON-LD, or Next.js page data). Reader reads that data, and only starts the browser when it is not enough. This also works when browser rendering is off.`,
+RSSListener tries a cheaper step first. Many JavaScript sites still put their content in the page as hidden data for search engines (JSON-LD, or Next.js page data). RSSListener reads that data, and only starts the browser when it is not enough. This also works when browser rendering is off.`,
       },
       {
-        q: "How do I let people send newsletters to Reader?",
-        a: `Set \`INBOUND_DOMAIN\` to a domain you control, and point the domain's MX record at the Reader server. Reader receives email on the port in \`SMTP_INBOUND_PORT\`.`,
+        q: "How do I let people send newsletters to RSSListener?",
+        a: `Set \`INBOUND_DOMAIN\` to a domain you control, and point the domain's MX record at the RSSListener server. RSSListener receives email on the port in \`SMTP_INBOUND_PORT\`.`,
       },
       {
         q: "How do I stop strangers from creating accounts?",
@@ -334,9 +334,9 @@ Reader tries a cheaper step first. Many JavaScript sites still put their content
       },
       {
         q: "How much does a server need?",
-        a: `Not much to start. Reader runs as one program with one database file (SQLite), so a small virtual server is a good start for personal use or a small team. Browser rendering and AI running on the same machine need much more memory.
+        a: `Not much to start. RSSListener runs as one program with one database file (SQLite), so a small virtual server is a good start for personal use or a small team. Browser rendering and AI running on the same machine need much more memory.
 
-Reader checks each website only once, however many people follow it, and waits longer between checks for quiet sites.`,
+RSSListener checks each website only once, however many people follow it, and waits longer between checks for quiet sites.`,
       },
     ],
   },

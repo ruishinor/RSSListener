@@ -1,9 +1,9 @@
-/* Reader service worker: offline app shell, offline reading, share target. */
+/* RSSListener service worker: offline app shell, offline reading, share target. */
 const VERSION = "v1";
-const SHELL = `reader-shell-${VERSION}`;
-const DATA = "reader-data";
-const MEDIA = "reader-media";
-const SHARE = "reader-share";
+const SHELL = `rsslistener-shell-${VERSION}`;
+const DATA = "rsslistener-data";
+const MEDIA = "rsslistener-media";
+const SHARE = "rsslistener-share";
 const SHELL_URLS = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png"];
 // Read-only API responses kept for offline use (network first, cache fallback).
 const CACHEABLE_API = /^\/api\/(me|counts|subscriptions|tags|rules|folders|items(\/\d+)?)$/;
@@ -22,7 +22,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key.startsWith("reader-shell-") && key !== SHELL) await caches.delete(key);
+      for (const key of await caches.keys()) if (key.startsWith("rsslistener-shell-") && key !== SHELL) await caches.delete(key);
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
       await self.clients.claim();
     })(),
@@ -84,10 +84,10 @@ async function networkFirst(req, cacheName, maxEntries) {
     const hit = await cache.match(req);
     if (hit) {
       const headers = new Headers(hit.headers);
-      headers.set("x-reader-offline", "1");
+      headers.set("x-rsslistener-offline", "1");
       return new Response(hit.body, { status: hit.status, headers });
     }
-    return new Response(JSON.stringify({ error: "offline" }), { status: 503, headers: { "content-type": "application/json", "x-reader-offline": "1" } });
+    return new Response(JSON.stringify({ error: "offline" }), { status: 503, headers: { "content-type": "application/json", "x-rsslistener-offline": "1" } });
   }
 }
 
@@ -102,10 +102,10 @@ self.addEventListener("push", (event) => {
   try {
     msg = event.data ? event.data.json() : {};
   } catch {
-    msg = { title: event.data ? event.data.text() : "Reader" };
+    msg = { title: event.data ? event.data.text() : "RSSListener" };
   }
   event.waitUntil(
-    self.registration.showNotification(msg.title || "Reader", {
+    self.registration.showNotification(msg.title || "RSSListener", {
       body: msg.body || "",
       tag: msg.tag,
       icon: msg.icon || "/icons/icon-192.png",
@@ -137,12 +137,12 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
-      const cfg = await fetch("/api/push/config", { headers: { "x-requested-with": "reader" } }).then((r) => r.json());
+      const cfg = await fetch("/api/push/config", { headers: { "x-requested-with": "rsslistener" } }).then((r) => r.json());
       const key = Uint8Array.from(atob(cfg.publicKey.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
       const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await fetch("/api/push/subscriptions", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-requested-with": "reader" },
+        headers: { "content-type": "application/json", "x-requested-with": "rsslistener" },
         body: JSON.stringify(sub.toJSON()),
       });
     })().catch(() => {}),

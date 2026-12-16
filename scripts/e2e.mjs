@@ -1,5 +1,5 @@
 // End-to-end check of the web app and PWA in a real browser (Playwright + Chromium).
-// Starts a fixture site and a Reader server on a temporary data dir, then drives the UI.
+// Starts a fixture site and an RSSListener server on a temporary data dir, then drives the UI.
 // Usage: npm run build:web && npm run test:e2e
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -40,13 +40,13 @@ const site = http.createServer((req, res) => {
 await new Promise((r) => site.listen(0, "127.0.0.1", r));
 const sitePort = site.address().port;
 
-// ─── Reader server ──────────────────────────────────────────────────────────
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reader-e2e-"));
+// ─── RSSListener server ──────────────────────────────────────────────────────────
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "rsslistener-e2e-"));
 const port = 18000 + Math.floor(Math.random() * 1000);
 const BASE = `http://localhost:${port}`;
 const server = spawn(process.execPath, ["--import", "tsx", "src/cli.ts", "serve"], {
   cwd: root,
-  env: { ...process.env, READER_DATA_DIR: dataDir, PORT: String(port), HOST: "127.0.0.1", PUBLIC_URL: BASE, ALLOW_PRIVATE_NETWORKS: "true", SMTP_INBOUND_PORT: "0", NODE_ENV: "production" },
+  env: { ...process.env, RSSLISTENER_DATA_DIR: dataDir, PORT: String(port), HOST: "127.0.0.1", PUBLIC_URL: BASE, ALLOW_PRIVATE_NETWORKS: "true", SMTP_INBOUND_PORT: "0", NODE_ENV: "production" },
   stdio: ["ignore", "ignore", "inherit"],
 });
 const cleanup = () => {
@@ -172,7 +172,7 @@ try {
   await ctx.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await page.waitForTimeout(1500);
-  const pending = await page.evaluate(() => JSON.parse(localStorage.getItem("reader-outbox") ?? "[]").length);
+  const pending = await page.evaluate(() => JSON.parse(localStorage.getItem("rsslistener-outbox") ?? "[]").length);
   check("changes made offline are synced when back online", pending === 0);
 
   const m = await browser.newContext({ ...devices["Pixel 7"] });

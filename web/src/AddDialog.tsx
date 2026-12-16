@@ -20,9 +20,9 @@ const KIND_INFO: Record<string, string> = {
 };
 
 const MODE_INFO: Record<string, [string, string]> = {
-  auto: ["finds new articles", "Reader looks at the page and finds its list of articles by itself. New articles show up like posts from a feed."],
-  selectors: ["you pick the parts", "You tell Reader which parts of the page are the articles, titles and links. Use this when finding them by itself does not work."],
-  change: ["alerts on changes", "Reader checks the page and tells you when its text changes, for example a price, a stock status or a job list."],
+  auto: ["finds new articles", "RSSListener looks at the page and finds its list of articles by itself. New articles show up like posts from a feed."],
+  selectors: ["you pick the parts", "You tell RSSListener which parts of the page are the articles, titles and links. Use this when finding them by itself does not work."],
+  change: ["alerts on changes", "RSSListener checks the page and tells you when its text changes, for example a price, a stock status or a job list."],
 };
 
 export function AddDialog({ me, initial, folders, onClose, onDone }: Props) {
@@ -144,7 +144,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
       <p className="muted small">
         <Hint text="What can I follow?">
           <p>Almost anything with an address: blogs and news sites, YouTube channels, podcasts, Reddit, GitHub, Mastodon, Bluesky, Telegram channels and more.</p>
-          <p>Sites without a feed also work. Reader can find the list of articles on the page, or tell you when the page changes.</p>
+          <p>Sites without a feed also work. RSSListener can find the list of articles on the page, or tell you when the page changes.</p>
           {me.features.bridges.rsshub || me.features.bridges.rssBridge ? <p>Some closed platforms are followed through a helper service set up on this server.</p> : null}
         </Hint>
       </p>
@@ -162,7 +162,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
               </datalist>
             </label>
             <label>
-              <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”.</Hint>
+              <Hint text="Same story from several sites">When several sites publish the same story, RSSListener can show it only once. The other copies are listed under “Also covered by”.</Hint>
               <select value={dedup} onChange={(e) => setDedup(e.target.value)}>
                 <option value="">Use my default</option>
                 <option value="near">Show once, even if worded a bit differently</option>
@@ -173,7 +173,7 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
           </div>
           <label className="check">
             <input type="checkbox" checked={fullText} onChange={(e) => setFullText(e.target.checked)} />
-            <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, Reader downloads the full text from the website for you.</Hint>
+            <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, RSSListener downloads the full text from the website for you.</Hint>
           </label>
           <ul className="options">
             {options.map((o, i) => {
@@ -228,13 +228,13 @@ function Subscribe({ initial, folders, me, onDone }: { initial: string; folders:
                     {o.kind === "webpage" && me.features.browserRendering && (
                       <label className="check small">
                         <input type="checkbox" checked={change.render} onChange={(e) => setChange({ ...change, render: e.target.checked })} />
-                        <Hint text="Open the page in a real browser (slower)">Some sites only show their content after running scripts. Turn this on if the page looks empty or is missing parts. Reader first tries the hidden data many sites include for search engines, and only opens a browser when that is not enough, because a browser takes more time and server power.</Hint>
+                        <Hint text="Open the page in a real browser (slower)">Some sites only show their content after running scripts. Turn this on if the page looks empty or is missing parts. RSSListener first tries the hidden data many sites include for search engines, and only opens a browser when that is not enough, because a browser takes more time and server power.</Hint>
                       </label>
                     )}
                     {o.kind === "webpage" && mode === "change" && change.render && (
                       <label className="check small">
                         <input type="checkbox" checked={change.visual} onChange={(e) => setChange({ ...change, visual: e.target.checked })} />
-                        <Hint text="Also compare how the page looks">Reader takes a picture of the page each time and tells you when it looks different, even if the text is the same.</Hint>
+                        <Hint text="Also compare how the page looks">RSSListener takes a picture of the page each time and tells you when it looks different, even if the text is the same.</Hint>
                       </label>
                     )}
                   </div>
@@ -274,8 +274,8 @@ function SaveLater({ onDone }: { onDone: (s?: string) => void }) {
       <p>
         Save an article to read later.
         <InfoTip>
-          <p>Reader keeps a clean copy of the article, so you can still read it if the page changes or is deleted.</p>
-          <p>On a phone: install Reader (“Add to Home Screen”), then use your phone's Share button in any app and pick Reader.</p>
+          <p>RSSListener keeps a clean copy of the article, so you can still read it if the page changes or is deleted.</p>
+          <p>On a phone: install RSSListener (“Add to Home Screen”), then use your phone's Share button in any app and pick RSSListener.</p>
         </InfoTip>
       </p>
       <div className="row-form">
@@ -327,7 +327,7 @@ function Upload({ onDone }: { onDone: (s?: string) => void }) {
       </label>
       <label className="check">
         <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
-        <Hint text="Keep the original file">Normally Reader keeps only the text from the file and deletes the file itself. Turn this on to keep the file too, so you can download it again.</Hint>
+        <Hint text="Keep the original file">Normally RSSListener keeps only the text from the file and deletes the file itself. Turn this on to keep the file too, so you can download it again.</Hint>
       </label>
       <p className="muted small">
         <Hint text="Which files work?">PDF documents, saved emails (.eml), web pages (.html), Markdown and text files, and feed files. A subscription list (.opml) from another reader is imported as subscriptions.</Hint>

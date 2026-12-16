@@ -7,8 +7,8 @@ import { PNG } from "pngjs";
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public/icons");
 fs.mkdirSync(out, { recursive: true });
 
-const TOP = [47, 111, 237];
-const BOTTOM = [27, 79, 196];
+const TOP = [155, 35, 53];
+const BOTTOM = [110, 20, 35];
 
 // Feed glyph in unit space (y down): a dot and two quarter rings around it.
 function glyph(x, y) {

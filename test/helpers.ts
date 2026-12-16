@@ -6,8 +6,8 @@ import { App } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 
 export function makeApp(env: Record<string, string> = {}): App {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reader-test-"));
-  const cfg = loadConfig({ READER_DATA_DIR: dir, ALLOW_PRIVATE_NETWORKS: "true", NODE_ENV: "test", ...env });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsslistener-test-"));
+  const cfg = loadConfig({ RSSLISTENER_DATA_DIR: dir, ALLOW_PRIVATE_NETWORKS: "true", NODE_ENV: "test", ...env });
   return new App({ ...cfg, roles: new Set() });
 }
 

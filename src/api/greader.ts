@@ -8,7 +8,7 @@ import { hmac } from "../util/crypto.js";
 /**
  * Google Reader–compatible API (the de-facto sync protocol used by Inoreader, FreshRSS and
  * Miniflux), so existing clients — Reeder, NetNewsWire, FeedMe, ReadKit, FocusReader,
- * Fluent Reader — can sync with Reader.
+ * Fluent RSSListener — can sync with RSSListener.
  */
 
 const READ = "user/-/state/com.google/read";

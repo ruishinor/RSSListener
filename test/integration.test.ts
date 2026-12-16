@@ -182,13 +182,13 @@ describe("polling pipeline over HTTP", () => {
 });
 
 describe("inputs: email, uploads, saved pages", () => {
-  const app = makeApp({ INBOUND_DOMAIN: "in.reader.test" });
+  const app = makeApp({ INBOUND_DOMAIN: "in.rsslistener.test" });
   afterAll(() => app.stop());
   const u = app.users.create("mail@example.com", "password123");
 
   it("turns newsletters into a per-sender private feed", async () => {
     const to = app.email.addressFor(u.inbound_token);
-    expect(to).toMatch(/@in\.reader\.test$/);
+    expect(to).toMatch(/@in\.rsslistener\.test$/);
     const raw = Buffer.from(
       [
         "From: Weekly Letter <news@letter.example>",
@@ -208,7 +208,7 @@ describe("inputs: email, uploads, saved pages", () => {
     expect(items[0].url).toBe("https://letter.example/issue/42");
     const html = app.items.get(u.id, items[0].id, { proxy: false })!.html;
     expect(html).not.toContain("pixel.gif");
-    expect((await app.email.receive(raw, ["nobody@in.reader.test"])).delivered).toBe(0);
+    expect((await app.email.receive(raw, ["nobody@in.rsslistener.test"])).delivered).toBe(0);
   });
 
   it("ingests uploaded markdown and OPML", async () => {

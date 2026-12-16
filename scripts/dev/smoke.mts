@@ -19,8 +19,8 @@ const srv = http.createServer((req, res) => {
 });
 await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
 const port = (srv.address() as any).port;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reader-smoke-"));
-const cfg = loadConfig({ READER_DATA_DIR: dir, ALLOW_PRIVATE_NETWORKS: "true", NODE_ENV: "test" });
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsslistener-smoke-"));
+const cfg = loadConfig({ RSSLISTENER_DATA_DIR: dir, ALLOW_PRIVATE_NETWORKS: "true", NODE_ENV: "test" });
 const app = new App({ ...cfg, roles: new Set() });
 const u = app.users.create("a@example.com", "password123");
 const sub = app.sources.subscribe(u.id, { kind: "feed", url: `http://127.0.0.1:${port}/feed.xml` });

@@ -99,7 +99,7 @@ describe("Web Push delivery", () => {
     // The fixture records bodies as UTF-8 text, so capture raw bytes with a second endpoint:
     const raw = await captureRaw(app, u.id, endpoint);
     const msg = JSON.parse(decryptPayload(raw, ua, auth).toString());
-    expect(msg).toMatchObject({ title: "Reader", url: "/" });
+    expect(msg).toMatchObject({ title: "RSSListener", url: "/" });
 
     status = 410;
     await app.push.notify(u.id, { title: "x" }, { rateLimit: false });
@@ -128,7 +128,7 @@ async function captureRaw(app: App, userId: number, endpoint: string): Promise<B
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   const port = (server.address() as { port: number }).port;
   app.db.run("UPDATE push_subscriptions SET endpoint=? WHERE user_id=?", `http://127.0.0.1:${port}/raw`, userId);
-  await app.push.notify(userId, { title: "Reader", body: "test", url: "/" }, { rateLimit: false });
+  await app.push.notify(userId, { title: "RSSListener", body: "test", url: "/" }, { rateLimit: false });
   await new Promise<void>((r) => server.close(() => r()));
   app.db.run("UPDATE push_subscriptions SET endpoint=? WHERE user_id=?", endpoint, userId);
   return body;

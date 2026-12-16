@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Wordmark } from "./Wordmark";
 import { api } from "./api";
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -37,7 +38,9 @@ export function Login({ onDone }: { onDone: () => void }) {
       >
         <div className="brand big">
           <img src="/favicon.svg" alt="" width={40} height={40} />
-          <h1>Reader</h1>
+          <h1>
+            <Wordmark />
+          </h1>
         </div>
         <p className="muted">Feeds, newsletters, web pages, podcasts and files, deduplicated and searchable in one place.</p>
         <label>

@@ -132,7 +132,7 @@ export class WebPush {
   subject(): string {
     if (process.env.VAPID_SUBJECT) return process.env.VAPID_SUBJECT;
     const u = new URL(this.app.cfg.publicUrl);
-    return u.protocol === "https:" ? u.origin : `mailto:reader@${u.hostname.includes(".") ? u.hostname : "localhost.localdomain"}`;
+    return u.protocol === "https:" ? u.origin : `mailto:rsslistener@${u.hostname.includes(".") ? u.hostname : "localhost.localdomain"}`;
   }
 
   subscribe(userId: number, sub: { endpoint: string; keys: { p256dh: string; auth: string } }, userAgent?: string): void {

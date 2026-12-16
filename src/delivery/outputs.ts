@@ -131,7 +131,7 @@ export class Outputs {
   <link rel="self" href="${xml(self)}"/>
   <link rel="alternate" href="${xml(home)}"/>
   <updated>${updated}</updated>
-  <generator>Reader</generator>
+  <generator>RSSListener</generator>
 ${entries}
 </feed>
 `,
@@ -159,10 +159,10 @@ ${entries}
   <channel>
     <title>${xml(out.name)}</title>
     <link>${xml(home)}</link>
-    <description>${xml(`Reader output feed: ${out.stream}${out.query ? ` · ${out.query}` : ""}`)}</description>
+    <description>${xml(`RSSListener output feed: ${out.stream}${out.query ? ` · ${out.query}` : ""}`)}</description>
     <atom:link rel="self" href="${xml(self)}" type="application/rss+xml"/>
     <lastBuildDate>${new Date(items[0]?.publishedAt ?? now()).toUTCString()}</lastBuildDate>
-    <generator>Reader</generator>
+    <generator>RSSListener</generator>
 ${rssItems}
   </channel>
 </rss>

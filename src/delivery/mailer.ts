@@ -71,7 +71,7 @@ export class Mailer {
       html: `<p style="color:#666;font:13px system-ui">Matched rule <b>${escapeText(rule.name)}</b> · ${escapeText(item.sourceTitle)}</p>
 <h2 style="font:600 20px system-ui"><a href="${escapeAttribute(item.url ?? link)}">${escapeText(item.title)}</a></h2>
 <p style="font:15px/1.5 system-ui">${escapeText(item.summary ?? "")}</p>
-<p><a href="${escapeAttribute(link)}">Open in Reader</a></p>`,
+<p><a href="${escapeAttribute(link)}">Open in RSSListener</a></p>`,
       text: `${item.title}\n${item.url ?? link}\n\n${item.summary ?? ""}`,
     });
   }

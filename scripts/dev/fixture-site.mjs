@@ -1,5 +1,5 @@
-// A small local website with an RSS feed, for trying Reader without internet sources.
-// Usage: node scripts/dev/fixture-site.mjs [port]  →  add http://localhost:<port>/ in Reader.
+// A small local website with an RSS feed, for trying RSSListener without internet sources.
+// Usage: node scripts/dev/fixture-site.mjs [port]  →  add http://localhost:<port>/ in RSSListener.
 import http from "node:http";
 const port = Number(process.argv[2] || 8098);
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");

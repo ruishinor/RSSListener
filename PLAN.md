@@ -1,6 +1,6 @@
 # Plan
 
-This is the engineering plan for Reader. [GOAL.md](GOAL.md) holds the product goals and
+This is the engineering plan for RSSListener. [GOAL.md](GOAL.md) holds the product goals and
 success criteria. This file covers how they are met, in what order, and what is already
 built.
 
@@ -19,7 +19,7 @@ built.
 
 ## 1. Architecture
 
-Reader is a **modular monolith**: one TypeScript codebase and one deployable unit, split
+RSSListener is a **modular monolith**: one TypeScript codebase and one deployable unit, split
 into modules with narrow interfaces. Process roles are switched on by flags, so the same
 binary can run as `api`, `worker`, `scheduler` or `smtp`, or all of them together (the
 default). The modules talk through a durable job queue and a small in-process event bus.
@@ -94,13 +94,13 @@ flowchart LR
 ### Process roles
 
 ```
-reader serve                 # all roles in one process (default)
-reader serve --roles=api     # stateless HTTP; scale horizontally
-reader serve --roles=worker  # queue consumers (fetch, enrich, deliver)
-reader serve --roles=scheduler,smtp
-reader user:create --email … --password … [--admin]
-reader import-opml --user … file.opml
-reader migrate
+rsslistener serve                 # all roles in one process (default)
+rsslistener serve --roles=api     # stateless HTTP; scale horizontally
+rsslistener serve --roles=worker  # queue consumers (fetch, enrich, deliver)
+rsslistener serve --roles=scheduler,smtp
+rsslistener user:create --email … --password … [--admin]
+rsslistener import-opml --user … file.opml
+rsslistener migrate
 ```
 
 ---
@@ -108,8 +108,8 @@ reader migrate
 ## 2. Pipeline stages
 
 Each stage is idempotent and measured. The histogram
-`reader_pipeline_stage_seconds{stage}` and the end-to-end latency
-`reader_ingest_latency_seconds{via}` (from receipt to available) back success criterion S3.
+`rsslistener_pipeline_stage_seconds{stage}` and the end-to-end latency
+`rsslistener_ingest_latency_seconds{via}` (from receipt to available) back success criterion S3.
 
 1. **Acquire**: a poll job (scheduler), a push (WebSub, webhook), an inbound email or an upload.
 2. **Decode and parse**: detect the format by sniffing rather than trusting Content-Type;
@@ -224,7 +224,7 @@ The parser produces an AST, which has three backends:
    AND → the most selective child; OR → the union; NOT, regex or field-only → none
    (the rule is always evaluated). An inverted index maps term → rules. For each item, only
    rules whose anchors intersect the item's tokens, plus the unanchored rules, are fully
-   evaluated. The ratio is exported as `reader_percolator_candidate_ratio` (S9). This is
+   evaluated. The ratio is exported as `rsslistener_percolator_candidate_ratio` (S9). This is
    the same idea as the Elasticsearch percolator and Luwak/Lucene Monitor.
 
 ### 4.4 Webpage change detection
@@ -300,7 +300,7 @@ desktops.
 | Installable | Web app manifest (standalone, maskable icons, shortcuts, window-controls overlay on desktop), app badge with the unread count |
 | Offline reading | Service worker: app shell and hashed assets cache-first; read-only API responses network-first with cache fallback; recent unread articles prefetched in idle time (skipped with Data Saver) |
 | Offline actions | Read, star and tag changes go to an outbox in `localStorage` and replay on reconnect; they are idempotent, so a replay is safe |
-| Share to Reader | Web Share Target (POST, multipart): shared links go to Read later, shared files (PDF, EML, Markdown, OPML…) to uploads; the service worker holds files until the app uploads them; a server fallback handles the first share before the worker is active |
+| Share to RSSListener | Web Share Target (POST, multipart): shared links go to Read later, shared files (PDF, EML, Markdown, OPML…) to uploads; the service worker holds files until the app uploads them; a server fallback handles the first share before the worker is active |
 | Notifications | Web Push with VAPID (RFC 8292) and `aes128gcm` payload encryption (RFC 8291) using only `node:crypto`; a "Push notification" action on rules and monitors; 30 per hour per user; dead subscriptions (404/410) removed |
 | `web+feed:` links | Protocol handler opens the subscribe dialog |
 
@@ -377,7 +377,7 @@ its own strict CSP; the ZIP writer is a small dependency-free implementation in
 | Export (beyond OPML) | Articles as web page/PDF, Markdown, CSV or JSON; rules export and import; one ZIP with everything. |
 | AI vendor lock-in | Provider-agnostic: any OpenAI-compatible API or the Anthropic API, configured by the server owner or per user; a built-in summary needs no AI. |
 | Non-native English readers | Plain-language UI, info tips instead of paragraphs, a searchable FAQ. |
-| JavaScript-heavy sites | Optional headless-browser rendering, off by default and chosen per page, because it costs much more memory and time and adds little for normal feeds. Before the browser, Reader reads data pages embed (JSON-LD, Next.js/Nuxt page data) and skips the browser when that is enough. |
+| JavaScript-heavy sites | Optional headless-browser rendering, off by default and chosen per page, because it costs much more memory and time and adds little for normal feeds. Before the browser, RSSListener reads data pages embed (JSON-LD, Next.js/Nuxt page data) and skips the browser when that is enough. |
 | Keyboard-driven reading | j/k/o/m/s/v/r/`/` shortcuts in the web UI (Google Reader conventions). |
 | Notifications | Email alert and webhook actions on rules; unread polling in the UI. |
 | Copyright boundaries | Output feeds default to excerpts; full text only for the subscriber's private view; domain blocklist and takedown tooling; `robots.txt` honored for scraping and full-text fetches. |

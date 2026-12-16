@@ -1,5 +1,5 @@
 {
-  "name": "reader",
+  "name": "rsslistener",
   "version": "0.1.0",
   "private": true,
   "description": "Unified content aggregation, normalization and automation platform presented as a feed reader.",
@@ -9,7 +9,7 @@
     "node": ">=22.13"
   },
   "bin": {
-    "reader": "dist/src/cli.js"
+    "rsslistener": "dist/src/cli.js"
   },
   "scripts": {
     "dev": "tsx watch src/cli.ts serve",

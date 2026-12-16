@@ -68,7 +68,7 @@ function General({ me, save }: { me: Me; save: (p: Settings) => void }) {
         </select>
       </label>
       <label>
-        <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”. You can also change this for each subscription.</Hint>
+        <Hint text="Same story from several sites">When several sites publish the same story, RSSListener can show it only once. The other copies are listed under “Also covered by”. You can also change this for each subscription.</Hint>
         <select value={s.dedup ?? "near"} onChange={(e) => save({ dedup: e.target.value as Settings["dedup"] })}>
           <option value="near">Show once, even if worded a bit differently (recommended)</option>
           <option value="exact">Show once only if exactly the same</option>
@@ -127,7 +127,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 function Device() {
   const [push, setPush] = useState<PushState>("unsupported");
-  const [offline, setOffline] = useState(localStorage.getItem("reader-offline") !== "0");
+  const [offline, setOffline] = useState(localStorage.getItem("rsslistener-offline") !== "0");
   const [canInstall, setCanInstall] = useState(!!deferredInstall);
   const standalone = matchMedia("(display-mode: standalone)").matches;
   const refresh = useCallback(() => void pushState().then(setPush), []);
@@ -150,7 +150,7 @@ function Device() {
       <div className="subform">
         <h4>Install</h4>
         {standalone ? (
-          <p className="muted">Reader is installed on this device.</p>
+          <p className="muted">RSSListener is installed on this device.</p>
         ) : canInstall ? (
           <button
             className="primary"
@@ -160,12 +160,12 @@ function Device() {
               setCanInstall(false);
             }}
           >
-            Install Reader as an app
+            Install RSSListener as an app
           </button>
         ) : (
           <p className="muted">
             In your browser menu, choose “Install app” or “Add to Home Screen”.
-            <InfoTip>After you install it, Reader opens like a normal app and shows up in your phone's Share menu, so you can send links and files to it from other apps.</InfoTip>
+            <InfoTip>After you install it, RSSListener opens like a normal app and shows up in your phone's Share menu, so you can send links and files to it from other apps.</InfoTip>
           </p>
         )}
       </div>
@@ -173,9 +173,9 @@ function Device() {
         <h4>Notifications</h4>
         {push === "unsupported" && (
           <p className="muted">
-            This browser can't show notifications from Reader.
+            This browser can't show notifications from RSSListener.
             <InfoTip>
-              {location.protocol !== "https:" ? "Notifications need a secure (https://) address. Ask the server owner. " : ""}On iPhone and iPad, install Reader to the Home Screen first.
+              {location.protocol !== "https:" ? "Notifications need a secure (https://) address. Ask the server owner. " : ""}On iPhone and iPad, install RSSListener to the Home Screen first.
             </InfoTip>
           </p>
         )}
@@ -217,10 +217,10 @@ function Device() {
             checked={offline}
             onChange={(e) => {
               setOffline(e.target.checked);
-              localStorage.setItem("reader-offline", e.target.checked ? "1" : "0");
+              localStorage.setItem("rsslistener-offline", e.target.checked ? "1" : "0");
             }}
           />{" "}
-          <Hint text="Keep recent unread articles for offline reading">Reader saves your newest unread articles on this device, so you can read them without internet. This is skipped when your device saves data.</Hint>
+          <Hint text="Keep recent unread articles for offline reading">RSSListener saves your newest unread articles on this device, so you can read them without internet. This is skipped when your device saves data.</Hint>
         </label>
         {usage && <p className="muted small">{usage}</p>}
         <button
@@ -516,8 +516,8 @@ function Webhooks() {
       <p>
         Send new articles to other apps, for example Slack, Discord, Microsoft Teams, Zapier, n8n or Home Assistant.
         <InfoTip>
-          <p>The other app gives you an address (often called a “webhook URL”). Paste it here. Reader then sends articles to that address.</p>
-          <p>If the other app is down, Reader tries again later.</p>
+          <p>The other app gives you an address (often called a “webhook URL”). Paste it here. RSSListener then sends articles to that address.</p>
+          <p>If the other app is down, RSSListener tries again later.</p>
           <p>For developers: requests follow the Standard Webhooks format and are signed with a secret (headers <code>webhook-id</code>, <code>webhook-timestamp</code>, <code>webhook-signature</code>).</p>
         </InfoTip>
       </p>
@@ -525,7 +525,7 @@ function Webhooks() {
         <div className="notice">
           <p>
             <strong>Secret key</strong>: copy it now, it will not be shown again.
-            <InfoTip>The receiving app can use this key to check that messages really come from Reader. Many apps don't need it.</InfoTip>
+            <InfoTip>The receiving app can use this key to check that messages really come from RSSListener. Many apps don't need it.</InfoTip>
           </p>
           <CopyField value={secret} />
         </div>
@@ -745,7 +745,7 @@ function Apps({ me }: { me: Me }) {
   return (
     <div className="form-grid">
       <div className="subform">
-        <h4>Use Reader with another reading app</h4>
+        <h4>Use RSSListener with another reading app</h4>
         <p className="muted">
           In the app, add an account of type “FreshRSS” or “Google Reader API”. Use this address with your email and password:
           <InfoTip>Works with apps such as Reeder, NetNewsWire, ReadKit, FeedMe, Read You and FluentReader. What you read, star and tag stays in sync everywhere.</InfoTip>
@@ -820,7 +820,7 @@ function Data({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       <div className="subform">
         <h4>
           Download a copy of your data
-          <InfoTip>Your data belongs to you. These files work in other apps, and nothing is deleted from Reader. Passwords, keys and secret addresses are never included.</InfoTip>
+          <InfoTip>Your data belongs to you. These files work in other apps, and nothing is deleted from RSSListener. Passwords, keys and secret addresses are never included.</InfoTip>
         </h4>
         <div className="export-grid">
           <div className="export-card">
@@ -876,8 +876,8 @@ function Data({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       {subs && <SubscriptionsExport folders={folders} onClose={() => setSubs(false)} />}
       <div className="subform">
         <h4>
-          What Reader keeps
-          <InfoTip>When you upload a file, Reader keeps its text and deletes the file itself, unless you chose to keep it.</InfoTip>
+          What RSSListener keeps
+          <InfoTip>When you upload a file, RSSListener keeps its text and deletes the file itself, unless you chose to keep it.</InfoTip>
         </h4>
         <p className="muted">Starred and tagged articles are kept until you remove them. Other read articles are removed after a while.</p>
       </div>

@@ -7,7 +7,7 @@ import { LOREM, makeApp } from "./helpers.js";
 let app: App;
 let server: FastifyInstance;
 let cookie = "";
-const XRW = { "x-requested-with": "reader" };
+const XRW = { "x-requested-with": "rsslistener" };
 
 beforeAll(async () => {
   app = makeApp({ REGISTRATION: "closed" });
@@ -33,7 +33,7 @@ describe("REST API", () => {
     const r = await server.inject({ method: "POST", url: "/api/auth/register", payload: { email: "admin@example.com", password: "correct horse" } });
     expect(r.statusCode).toBe(200);
     cookie = String(r.headers["set-cookie"]).split(";")[0];
-    expect(cookie).toMatch(/^reader_session=/);
+    expect(cookie).toMatch(/^rsslistener_session=/);
     expect(String(r.headers["set-cookie"])).toMatch(/HttpOnly/i);
     const r2 = await server.inject({ method: "POST", url: "/api/auth/register", payload: { email: "second@example.com", password: "correct horse" } });
     expect(r2.statusCode).toBe(403);

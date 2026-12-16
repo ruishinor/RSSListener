@@ -121,24 +121,24 @@ class Registry {
 export const registry = new Registry();
 
 export const metrics = {
-  fetches: registry.register(new Counter("reader_fetch_total", "Source fetches by outcome")),
-  fetchSeconds: registry.register(new Histogram("reader_fetch_seconds", "Fetch duration")),
-  itemsIngested: registry.register(new Counter("reader_items_ingested_total", "Items stored, by source kind")),
-  dedup: registry.register(new Counter("reader_dedup_total", "Dedup decisions by kind")),
-  stageSeconds: registry.register(new Histogram("reader_pipeline_stage_seconds", "Pipeline stage duration")),
+  fetches: registry.register(new Counter("rsslistener_fetch_total", "Source fetches by outcome")),
+  fetchSeconds: registry.register(new Histogram("rsslistener_fetch_seconds", "Fetch duration")),
+  itemsIngested: registry.register(new Counter("rsslistener_items_ingested_total", "Items stored, by source kind")),
+  dedup: registry.register(new Counter("rsslistener_dedup_total", "Dedup decisions by kind")),
+  stageSeconds: registry.register(new Histogram("rsslistener_pipeline_stage_seconds", "Pipeline stage duration")),
   ingestLatency: registry.register(
-    new Histogram("reader_ingest_latency_seconds", "Receipt-to-available latency", [
+    new Histogram("rsslistener_ingest_latency_seconds", "Receipt-to-available latency", [
       0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30,
     ]),
   ),
-  ruleMatches: registry.register(new Counter("reader_rule_matches_total", "Rule matches (deduplicated per cluster)")),
+  ruleMatches: registry.register(new Counter("rsslistener_rule_matches_total", "Rule matches (deduplicated per cluster)")),
   percolatorCandidates: registry.register(
-    new Counter("reader_percolator_evaluations_total", "Rules evaluated vs total, by kind=candidate|total"),
+    new Counter("rsslistener_percolator_evaluations_total", "Rules evaluated vs total, by kind=candidate|total"),
   ),
-  jobs: registry.register(new Counter("reader_jobs_total", "Jobs processed by kind and outcome")),
-  queueDepth: registry.register(new Gauge("reader_job_queue_depth", "Pending jobs by kind")),
-  webhooks: registry.register(new Counter("reader_webhook_deliveries_total", "Webhook deliveries by outcome")),
-  aiTokens: registry.register(new Counter("reader_ai_tokens_total", "AI tokens by provider and direction")),
-  mediaProxy: registry.register(new Counter("reader_media_proxy_total", "Media proxy requests by outcome")),
-  http: registry.register(new Histogram("reader_http_request_seconds", "HTTP request duration")),
+  jobs: registry.register(new Counter("rsslistener_jobs_total", "Jobs processed by kind and outcome")),
+  queueDepth: registry.register(new Gauge("rsslistener_job_queue_depth", "Pending jobs by kind")),
+  webhooks: registry.register(new Counter("rsslistener_webhook_deliveries_total", "Webhook deliveries by outcome")),
+  aiTokens: registry.register(new Counter("rsslistener_ai_tokens_total", "AI tokens by provider and direction")),
+  mediaProxy: registry.register(new Counter("rsslistener_media_proxy_total", "Media proxy requests by outcome")),
+  http: registry.register(new Histogram("rsslistener_http_request_seconds", "HTTP request duration")),
 };

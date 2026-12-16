@@ -15,11 +15,11 @@ interface Props {
 }
 
 export function Sidebar({ route, subs, counts, rules, me, onNavigate, onSignOut }: Props) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem("reader-collapsed") ?? "{}"));
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem("rsslistener-collapsed") ?? "{}"));
   const toggle = (f: string) => {
     const next = { ...collapsed, [f]: !collapsed[f] };
     setCollapsed(next);
-    localStorage.setItem("reader-collapsed", JSON.stringify(next));
+    localStorage.setItem("rsslistener-collapsed", JSON.stringify(next));
   };
 
   const { folders, loose } = useMemo(() => {

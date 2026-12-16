@@ -7,10 +7,10 @@ import { SubscriptionsExport } from "./Export";
 
 const STATUS_ORDER: Record<string, number> = { dead: 0, error: 1, blocked: 2, active: 3, merged: 4 };
 const STATUS_LABEL: Record<string, [string, string]> = {
-  active: ["Working", "Reader gets new articles from this source without problems."],
-  error: ["Having problems", "The last checks failed. Reader keeps trying and waits a bit longer each time. Often this fixes itself."],
+  active: ["Working", "RSSListener gets new articles from this source without problems."],
+  error: ["Having problems", "The last checks failed. RSSListener keeps trying and waits a bit longer each time. Often this fixes itself."],
   dead: ["Not working", "This source failed for a long time. It may have moved or closed. Try opening the site, or remove it."],
-  blocked: ["Blocked", "The site does not allow automatic reading (robots.txt), or it blocked the server. Reader respects this."],
+  blocked: ["Blocked", "The site does not allow automatic reading (robots.txt), or it blocked the server. RSSListener respects this."],
   merged: ["Moved", "The source moved to a new address and was joined with it."],
 };
 const KIND_LABEL: Record<string, string> = { feed: "Feed", webpage: "Web page", bluesky: "Bluesky", email: "Newsletter", push: "From an app", upload: "Uploads", saved: "Saved pages" };
@@ -52,8 +52,8 @@ export function SourcesView({ subs, onChanged, onOpenStream }: { subs: Subscript
         <h2>
           Subscriptions
           <InfoTip>
-            <p>Reader checks busy sources often and quiet ones less often, to save work for you and for the websites.</p>
-            <p>Some sites tell Reader right away when they publish (marked “instant”). These update within seconds.</p>
+            <p>RSSListener checks busy sources often and quiet ones less often, to save work for you and for the websites.</p>
+            <p>Some sites tell RSSListener right away when they publish (marked “instant”). These update within seconds.</p>
           </InfoTip>
         </h2>
         <input className="filter" placeholder="Find…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Find a subscription" />
@@ -161,7 +161,7 @@ function EditSubscription({ sub, onClose, onSaved }: { sub: Subscription; onClos
           <input name="folder" defaultValue={sub.folder ?? ""} />
         </label>
         <label>
-          <Hint text="Same story from several sites">When several sites publish the same story, Reader can show it only once. The other copies are listed under “Also covered by”.</Hint>
+          <Hint text="Same story from several sites">When several sites publish the same story, RSSListener can show it only once. The other copies are listed under “Also covered by”.</Hint>
           <select name="dedup" defaultValue={sub.options.dedup ?? ""}>
             <option value="">Use my default</option>
             <option value="near">Show once, even if worded a bit differently</option>
@@ -171,7 +171,7 @@ function EditSubscription({ sub, onClose, onSaved }: { sub: Subscription; onClos
         </label>
         <label className="check">
           <input type="checkbox" name="fullText" defaultChecked={!!sub.options.fullText} />
-          <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, Reader downloads the full text from the website for you.</Hint>
+          <Hint text="Get the whole article">Some sites only share the first lines of each article. With this on, RSSListener downloads the full text from the website for you.</Hint>
         </label>
         {sub.pushUrl && (
           <>

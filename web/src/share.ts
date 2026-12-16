@@ -12,7 +12,7 @@ export async function completeShare(): Promise<{ message: string; stream: string
   let stream = "folder:Saved";
 
   if (Number(p.get("files")) > 0 && "caches" in window) {
-    const cache = await caches.open("reader-share");
+    const cache = await caches.open("rsslistener-share");
     const form = new FormData();
     const keys = (await cache.keys()).filter((k) => new URL(k.url).pathname.startsWith("/__share/"));
     for (const k of keys) {

@@ -2,8 +2,8 @@
 
 ## Mission
 
-Build **Reader**: a unified content aggregation, normalization and automation platform that
-looks like a feed reader. Reader pulls information from any digital source, turns every
+Build **RSSListener**: a unified content aggregation, normalization and automation platform that
+looks like a feed reader. RSSListener pulls information from any digital source, turns every
 input into one standard article format, removes noise and duplicates, runs the user's
 automations, and delivers clean streams wherever the user wants them.
 
@@ -14,7 +14,7 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
 
 | Persona | Needs |
 |---|---|
-| **Reader** | One calm inbox for blogs, news, newsletters, podcasts, videos and social posts, with accurate unread counts and no repeated stories. |
+| **RSSListener** | One calm inbox for blogs, news, newsletters, podcasts, videos and social posts, with accurate unread counts and no repeated stories. |
 | **Researcher / analyst** | Standing keyword monitors across every source, page-change alerts, fast full-text search, exports. |
 | **Automator** | Rules that tag, route, notify or call webhooks, plus normalized output feeds and an API for other tools. |
 | **Privacy-conscious user** | No trackers, a proxy for external media, local AI by default, self-hosting, and full data export and deletion. |
@@ -74,7 +74,7 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
 
 ## Non-goals (for now)
 
-- Getting around paywalls, CAPTCHAs or explicit bot blocks. Reader identifies itself,
+- Getting around paywalls, CAPTCHAs or explicit bot blocks. RSSListener identifies itself,
   respects `robots.txt` when scraping, and backs off.
 - Scraping closed social networks without a sanctioned API or a bridge the user runs.
 - Republishing other people's full content publicly. Output feeds default to excerpts.
@@ -95,5 +95,5 @@ readers and tools (see [PLAN.md § Prior art](PLAN.md#prior-art-and-what-we-take
   harmless.
 - **Explainability:** a user can always see why an item was hidden, tagged or grouped
   (the dedup reason and the rule that matched).
-- **Graceful degradation:** with no AI provider, Reader uses extractive summaries; with no
+- **Graceful degradation:** with no AI provider, RSSListener uses extractive summaries; with no
   browser, plain HTTP; with no SMTP, a file outbox; without a public URL, polling only.

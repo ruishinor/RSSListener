@@ -5,7 +5,7 @@ import { toast } from "./toast";
 import "./styles.css";
 
 // Apply the last known theme before first paint to avoid a flash.
-document.documentElement.dataset.theme = localStorage.getItem("reader-theme") ?? "system";
+document.documentElement.dataset.theme = localStorage.getItem("rsslistener-theme") ?? "system";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -24,7 +24,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
         next?.addEventListener("statechange", () => {
           // A new version took over while this page was open: offer a reload.
           if (next.state === "activated" && hadController) {
-            toast("Reader was updated.", { action: { label: "Reload", run: () => location.reload() }, ms: 15000 });
+            toast("RSSListener was updated.", { action: { label: "Reload", run: () => location.reload() }, ms: 15000 });
           }
         });
       });

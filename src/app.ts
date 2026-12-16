@@ -155,7 +155,7 @@ export class App {
       const { buildServer } = await import("./api/server.js");
       this.http = await buildServer(this);
       await this.http.listen({ host: this.cfg.host, port: this.cfg.port });
-      log.info({ url: this.cfg.publicUrl, roles: [...roles] }, "Reader is running");
+      log.info({ url: this.cfg.publicUrl, roles: [...roles] }, "RSSListener is running");
     }
   }
 

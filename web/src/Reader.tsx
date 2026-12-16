@@ -197,7 +197,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
                 <span className="muted small" title={r.model ?? undefined}>
                   {r.providerName ?? r.provider}
                   {r.provider === "extractive" && (
-                    <InfoTip>This summary was made without AI: Reader picked the most important sentences from the article. Set up an AI in Settings → AI for written summaries.</InfoTip>
+                    <InfoTip>This summary was made without AI: RSSListener picked the most important sentences from the article. Set up an AI in Settings → AI for written summaries.</InfoTip>
                   )}
                 </span>
               </header>
@@ -241,7 +241,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
           {view.dedupReason && (
             <p className="muted small">
               Shown once with similar articles
-              <InfoTip>Other sites published the same or a very similar story. Reader shows it once and lists the others under “Also covered by”. You can change this per subscription.</InfoTip>
+              <InfoTip>Other sites published the same or a very similar story. RSSListener shows it once and lists the others under “Also covered by”. You can change this per subscription.</InfoTip>
             </p>
           )}
         </article>
@@ -252,7 +252,7 @@ export function Reader({ ref, id, me, summary, onClose, onState, onPrev, onNext,
 
 function ReaderBar({ onClose, onPrev, onNext, children }: { onClose: () => void; onPrev: () => void; onNext: () => void; children?: React.ReactNode }) {
   return (
-    <div className="reader-bar">
+    <div className="rsslistener-bar">
       <button className="icon-btn" onClick={onClose} title="Close (Esc)" aria-label="Close">
         ←
       </button>

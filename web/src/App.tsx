@@ -18,6 +18,7 @@ import { AddDialog } from "./AddDialog";
 import { ItemList } from "./ItemList";
 import { ExportDialog } from "./Export";
 import { HelpView } from "./Help";
+import { Wordmark } from "./Wordmark";
 import { Login } from "./Login";
 import { Reader, type ReaderHandle } from "./Reader";
 import { RuleEditor, RulesView } from "./Rules";
@@ -57,7 +58,7 @@ function useTheme(theme?: string) {
   useEffect(() => {
     if (!theme) return;
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("reader-theme", theme);
+    localStorage.setItem("rsslistener-theme", theme);
   }, [theme]);
 }
 
@@ -72,7 +73,7 @@ export function App() {
       if (e instanceof ApiError && e.status === 401) {
         setMe(null);
         setBootError(null);
-      } else setBootError(isOfflineError(e) ? "You're offline, and Reader hasn't been opened on this device before." : String((e as Error).message));
+      } else setBootError(isOfflineError(e) ? "You're offline, and RSSListener hasn't been opened on this device before." : String((e as Error).message));
     }
   }, []);
   useEffect(() => void loadMe(), [loadMe]);
@@ -111,7 +112,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
   const [cursor, setCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
-  const [unreadOnly, setUnreadOnly] = useState(() => localStorage.getItem("reader-unread-only") === "1");
+  const [unreadOnly, setUnreadOnly] = useState(() => localStorage.getItem("rsslistener-unread-only") === "1");
   const [selected, setSelected] = useState<number | null>(route.item);
   const [navOpen, setNavOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -269,14 +270,14 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
   // Keep recently listed articles available offline (skipped on data-saver connections).
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (!navigator.serviceWorker?.controller || conn?.saveData || localStorage.getItem("reader-offline") === "0") return;
+    if (!navigator.serviceWorker?.controller || conn?.saveData || localStorage.getItem("rsslistener-offline") === "0") return;
     const ids = items.filter((i) => !i.read).slice(0, 25).map((i) => i.id);
     let cancelled = false;
     const idle = (cb: () => void) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(cb) : setTimeout(cb, 2000));
     idle(async () => {
       for (const id of ids) {
         if (cancelled || !navigator.onLine) return;
-        await fetch(`/api/items/${id}`, { headers: { "x-requested-with": "reader" } }).catch(() => {});
+        await fetch(`/api/items/${id}`, { headers: { "x-requested-with": "rsslistener" } }).catch(() => {});
       }
     });
     return () => {
@@ -406,7 +407,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
 
   const title = useMemo(() => streamLabel(route.stream, subs, rules), [route.stream, subs, rules]);
   useEffect(() => {
-    document.title = counts.total ? `(${counts.total}) Reader` : "Reader";
+    document.title = counts.total ? `(${counts.total}) RSSListener` : "RSSListener";
     const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
     if (counts.total) nav.setAppBadge?.(counts.total).catch(() => {});
     else nav.clearAppBadge?.().catch(() => {});
@@ -429,7 +430,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
             setSelected(null);
           }}
         >
-          <img src="/favicon.svg" alt="" width={22} height={22} /> <span>Reader</span>
+          <img src="/favicon.svg" alt="" width={22} height={22} /> <Wordmark />
         </a>
         <form
           className="search"
@@ -494,7 +495,7 @@ function Shell({ me, setMe }: { me: Me; setMe: (m: Me | null) => void }) {
               markReadOnScroll={!!me.settings.markReadOnScroll}
               onUnreadOnly={(v) => {
                 setUnreadOnly(v);
-                localStorage.setItem("reader-unread-only", v ? "1" : "0");
+                localStorage.setItem("rsslistener-unread-only", v ? "1" : "0");
               }}
               onOpen={(id) => open(id)}
               onState={setState}

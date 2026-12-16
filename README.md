@@ -1,6 +1,6 @@
-# Reader
+# RSSListener
 
-Reader collects content from many kinds of sources, cleans it up, removes duplicates, and
+RSSListener collects content from many kinds of sources, cleans it up, removes duplicates, and
 lets you search it and act on it automatically. It is presented as a feed reader you can
 use on the web, install on your phone or desktop, or connect to your favourite reader app.
 
@@ -29,7 +29,7 @@ architecture, algorithms, prior art and the roadmap.
 
 ## Quick start
 
-Requires Node.js 22.13 or newer. No database server is needed: Reader uses SQLite.
+Requires Node.js 22.13 or newer. No database server is needed: RSSListener uses SQLite.
 
 ```bash
 npm install
@@ -42,7 +42,7 @@ The first account you create becomes the administrator.
 With Docker:
 
 ```bash
-docker compose up -d                       # Reader only
+docker compose up -d                       # RSSListener only
 docker compose --profile ai up -d          # plus a local model server (Ollama)
 docker compose --profile bridges up -d     # plus RSSHub and RSS-Bridge for closed platforms
 ```
@@ -57,7 +57,7 @@ lists them all with explanations. The ones you'll most likely set:
 
 | Variable | Purpose |
 |---|---|
-| `PUBLIC_URL` | The address people use to reach Reader. Needed for real-time WebSub updates, push notifications, output feed links and email. |
+| `PUBLIC_URL` | The address people use to reach RSSListener. Needed for real-time WebSub updates, push notifications, output feed links and email. |
 | `REGISTRATION` | `open` (default) or `closed` after you've created your accounts. |
 | `INBOUND_DOMAIN`, `SMTP_INBOUND_PORT` | Receive newsletters by email. Point the domain's MX record at this server. |
 | `SMTP_URL`, `MAIL_FROM` | Send digests and alerts. Defaults to writing `.eml` files to `data/outbox`. |
@@ -66,13 +66,13 @@ lists them all with explanations. The ones you'll most likely set:
 | `RSSHUB_URL`, `RSS_BRIDGE_URL` | Bridges for platforms that don't publish feeds. |
 | `ALLOW_PRIVATE_NETWORKS` | Keep `false` on shared servers: it stops users from making the server fetch internal addresses. |
 
-Data lives in `READER_DATA_DIR` (default `./data`): the SQLite database, the generated
+Data lives in `RSSLISTENER_DATA_DIR` (default `./data`): the SQLite database, the generated
 secret key, VAPID keys for push notifications, the media cache and the email outbox. Back up
 this directory.
 
-## Using Reader
+## Using RSSListener
 
-**Add content** with **+ Add**. Paste a website, feed or profile address and Reader finds
+**Add content** with **+ Add**. Paste a website, feed or profile address and RSSListener finds
 the feed, or offers to follow the page itself. The same dialog saves pages for later,
 uploads files, shows your private newsletter address, creates an address other apps can
 send items to, and imports your subscriptions from another reader (OPML).
@@ -112,14 +112,14 @@ original, `f` full text, `i` summarize, `/` search, `a` add, `Shift+A` mark all 
 **Help**: the app has a Help & FAQ page (`?`). The same questions and answers are in
 [docs/FAQ.md](docs/FAQ.md).
 
-**Reader apps**: in Reeder, NetNewsWire, ReadKit, FeedMe, Read You and similar apps, add a
-"FreshRSS" or "Google Reader API" account with your Reader address, email and password.
+**Other reader apps**: in Reeder, NetNewsWire, ReadKit, FeedMe, Read You and similar apps, add a
+"FreshRSS" or "Google Reader API" account with your RSSListener address, email and password.
 
 ## API
 
 All endpoints are under `/api` and accept a session cookie or `Authorization: Bearer <token>`
 (create tokens in Settings → Apps & API). Cookie-authenticated requests that change data
-must send `X-Requested-With: reader`.
+must send `X-Requested-With: rsslistener`.
 
 ```bash
 TOKEN=rdr_...
@@ -161,6 +161,6 @@ service worker, `test/` tests, `scripts/` tooling.
 
 ## License
 
-Reader is proprietary software, like Inoreader: all rights are reserved. See
+RSSListener is proprietary software, like Inoreader: all rights are reserved. See
 [LICENSE](LICENSE). The open-source packages it uses keep their own licenses (all of them
 are permissive: MIT, ISC, BSD, Apache-2.0 and similar).

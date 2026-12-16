@@ -5,15 +5,15 @@ import { loadConfig } from "./config.js";
 import { importOpml } from "./delivery/opml.js";
 import { log } from "./log.js";
 
-const USAGE = `Reader — content aggregation & automation platform
+const USAGE = `RSSListener — content aggregation & automation platform
 
 Usage:
-  reader serve [--roles=api,worker,scheduler,smtp]   Start the platform (default: all roles)
-  reader migrate                                      Apply database migrations and exit
-  reader user:create --email E --password P [--admin] Create a user
-  reader import-opml --email E FILE.opml              Import subscriptions for a user
-  reader fetch-due                                    Run one scheduler + worker pass and exit
-  reader retention                                    Run the retention job once and exit
+  rsslistener serve [--roles=api,worker,scheduler,smtp]   Start the platform (default: all roles)
+  rsslistener migrate                                      Apply database migrations and exit
+  rsslistener user:create --email E --password P [--admin] Create a user
+  rsslistener import-opml --email E FILE.opml              Import subscriptions for a user
+  rsslistener fetch-due                                    Run one scheduler + worker pass and exit
+  rsslistener retention                                    Run the retention job once and exit
 
 Configuration is read from environment variables (see .env.example).`;
 

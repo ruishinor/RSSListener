@@ -12,6 +12,8 @@
   --ok: #1f8a4c;
   --warn: #b25e00;
   --star: #e5a400;
+  --brand-rss: #8c1c2e; /* burgundy red */
+  --brand-listener: #475569; /* slate */
   --shadow: 0 8px 30px rgb(0 0 0 / 0.12);
   --radius: 10px;
   --sidebar: 264px;
@@ -1511,4 +1513,27 @@ label.button {
 .faq-answer ul {
   margin: 0.4em 0 0.8em;
   padding-left: 1.3em;
+}
+
+/* ─── Wordmark ──────────────────────────────────────────────────────────── */
+.wordmark {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.wordmark-rss {
+  color: var(--brand-rss);
+}
+.wordmark-listener {
+  color: var(--brand-listener);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-rss: #d4506a;
+    --brand-listener: #a7b3c4;
+  }
+}
+:root[data-theme="dark"] {
+  --brand-rss: #d4506a;
+  --brand-listener: #a7b3c4;
 }

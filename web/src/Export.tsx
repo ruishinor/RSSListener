@@ -5,7 +5,7 @@ import { StreamPicker } from "./StreamPicker";
 
 /** Download a file from the API. Errors become a readable message instead of a broken file. */
 export async function download(url: string): Promise<void> {
-  const res = await fetch(url, { headers: { "x-requested-with": "reader" } });
+  const res = await fetch(url, { headers: { "x-requested-with": "rsslistener" } });
   if (!res.ok) {
     let msg = `Download failed (${res.status})`;
     try {
@@ -16,7 +16,7 @@ export async function download(url: string): Promise<void> {
     throw new Error(msg);
   }
   const cd = res.headers.get("content-disposition") ?? "";
-  const name = decodeURIComponent(cd.match(/filename\*=UTF-8''([^;]+)/i)?.[1] ?? "") || cd.match(/filename="([^"]+)"/i)?.[1] || "reader-export";
+  const name = decodeURIComponent(cd.match(/filename\*=UTF-8''([^;]+)/i)?.[1] ?? "") || cd.match(/filename="([^"]+)"/i)?.[1] || "rsslistener-export";
   const href = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement("a"), { href, download: name });
   document.body.append(a);
@@ -73,7 +73,7 @@ export function ExportDialog({ stream: initialStream, q, title, onClose, pickStr
       <div className="modal" role="dialog" aria-label="Export articles" onClick={(e) => e.stopPropagation()}>
         <h2>
           Export articles
-          <InfoTip>Make a copy of articles to keep, share or use in another app. Nothing is deleted from Reader.</InfoTip>
+          <InfoTip>Make a copy of articles to keep, share or use in another app. Nothing is deleted from RSSListener.</InfoTip>
         </h2>
         {pickStream ? (
           <label>
@@ -208,7 +208,7 @@ export function ArticleExport({ id }: { id: number }) {
           <button
             role="menuitem"
             onClick={run(async () => {
-              const res = await fetch(`/api/export/items/${id}?format=md`, { headers: { "x-requested-with": "reader" } });
+              const res = await fetch(`/api/export/items/${id}?format=md`, { headers: { "x-requested-with": "rsslistener" } });
               if (!res.ok) throw new Error("Could not copy the article.");
               await navigator.clipboard.writeText(await res.text());
               toast("Copied as Markdown.");

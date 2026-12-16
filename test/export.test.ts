@@ -37,7 +37,7 @@ describe("export helpers", () => {
   });
 
   it("writes ZIP files other tools can read", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reader-zip-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsslistener-zip-"));
     const file = path.join(dir, "t.zip");
     fs.writeFileSync(file, zip([{ name: "a.txt", data: Buffer.from("hello ".repeat(100)) }, { name: "mappe/æøå.txt", data: Buffer.from("x") }]));
     const out = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print('|'.join(z.namelist()));print(z.read('a.txt').decode()[:11])", file]).toString();
@@ -50,7 +50,7 @@ describe("export API", () => {
   let app: App;
   let server: FastifyInstance;
   let cookie = "";
-  const XRW = { "x-requested-with": "reader" };
+  const XRW = { "x-requested-with": "rsslistener" };
   const get = (url: string) => server.inject({ method: "GET", url, headers: { cookie } });
   beforeAll(async () => {
     app = makeApp();
@@ -114,7 +114,7 @@ describe("export API", () => {
 
     await server.inject({ method: "POST", url: "/api/rules", payload: { name: "Budget", query: "budget", kind: "filter", actions: [{ type: "tag", tag: "money" }, { type: "webhook", webhookId: 42 }] }, headers: { cookie, ...XRW } });
     const rules = (await get("/api/export/rules")).json();
-    expect(rules.format).toBe("reader-rules");
+    expect(rules.format).toBe("rsslistener-rules");
     expect(rules.rules[0].actions).toEqual([{ type: "tag", tag: "money" }, { type: "webhook" }]);
 
     const again = await server.inject({ method: "POST", url: "/api/import/rules", payload: rules, headers: { cookie, ...XRW } });
@@ -129,7 +129,7 @@ describe("export API", () => {
   it("downloads everything as one ZIP file", async () => {
     const r = await get("/api/export/all");
     expect(r.headers["content-type"]).toBe("application/zip");
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reader-zip-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsslistener-zip-"));
     const file = path.join(dir, "all.zip");
     fs.writeFileSync(file, r.rawPayload);
     const names = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print('\\n'.join(z.namelist()))", file]).toString().trim().split("\n");

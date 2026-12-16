@@ -98,7 +98,7 @@ export class Webhooks {
       publishedAt: new Date(r.published_at).toISOString(),
       storyId: r.cluster_id,
       source: { id: r.sid, title: r.stitle, url: r.surl },
-      readerUrl: `${this.app.cfg.publicUrl}/?item=${r.id}`,
+      appUrl: `${this.app.cfg.publicUrl}/?item=${r.id}`,
     };
   }
 

@@ -25,7 +25,7 @@ declare module "fastify" {
   }
 }
 
-export const SESSION_COOKIE = "reader_session";
+export const SESSION_COOKIE = "rsslistener_session";
 
 export class HttpError extends Error {
   constructor(
@@ -272,7 +272,7 @@ export async function buildServer(app: App): Promise<FastifyInstance> {
     });
   } else {
     server.get("/", async (_req, reply) =>
-      reply.type("text/html").send(`<!doctype html><meta charset=utf-8><title>Reader</title><p>Reader API is running. Build the web UI with <code>npm run build:web</code>.</p>`),
+      reply.type("text/html").send(`<!doctype html><meta charset=utf-8><title>RSSListener</title><p>RSSListener API is running. Build the web UI with <code>npm run build:web</code>.</p>`),
     );
   }
   return server;
@@ -282,7 +282,7 @@ export function requireUser(req: FastifyRequest, reply: FastifyReply): User {
   if (!req.user) throw new HttpError(401, "authentication required");
   // CSRF: cookie-authenticated state changes must carry a custom header (blocked cross-site
   // without a CORS preflight, which we never grant).
-  if (req.authVia === "cookie" && !["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers["x-requested-with"] !== "reader") {
+  if (req.authVia === "cookie" && !["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers["x-requested-with"] !== "rsslistener") {
     throw new HttpError(403, "missing X-Requested-With header");
   }
   void reply;

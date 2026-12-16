@@ -5,8 +5,8 @@ Base URL: your `PUBLIC_URL`. JSON in and out unless noted.
 **Authentication** (any one):
 
 - `Authorization: Bearer rdr_…` with a token from Settings → Apps & API or `POST /api/tokens`.
-- The `reader_session` cookie from `POST /api/auth/login`. Requests that change data must also
-  send `X-Requested-With: reader` (CSRF protection).
+- The `rsslistener_session` cookie from `POST /api/auth/login`. Requests that change data must also
+  send `X-Requested-With: rsslistener` (CSRF protection).
 - `Authorization: GoogleLogin auth=…` for the Google Reader API only.
 
 Errors return `{"error": "message"}` with a 4xx/5xx status. Invalid input returns 400 with
@@ -122,7 +122,7 @@ source's initial backlog.
       "kind": "article", "lang": "en", "imageUrl": null,
       "publishedAt": "…", "storyId": 40,
       "source": { "id": 7, "title": "…", "url": "…" },
-      "readerUrl": "https://reader.example/?item=42"
+      "appUrl": "https://rsslistener.example/?item=42"
     }
   }
 }

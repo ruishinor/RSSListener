@@ -133,6 +133,6 @@ ${list
     : "";
   return `<!doctype html><html><body style="max-width:640px;margin:auto;padding:16px">
 <h1 style="font:700 22px system-ui">${escapeText(name)}</h1>${ov}${sections}
-<p style="font:12px system-ui;color:#999;margin-top:32px"><a href="${escapeAttribute(publicUrl)}">Open Reader</a></p>
+<p style="font:12px system-ui;color:#999;margin-top:32px"><a href="${escapeAttribute(publicUrl)}">Open RSSListener</a></p>
 </body></html>`;
 }

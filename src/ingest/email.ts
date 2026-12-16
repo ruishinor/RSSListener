@@ -54,7 +54,7 @@ export class InboundEmail {
     const cfg = this.app.cfg.email;
     this.server = new SMTPServer({
       name: cfg.inboundDomain,
-      banner: "Reader inbound mail",
+      banner: "RSSListener inbound mail",
       authOptional: true,
       disabledCommands: ["AUTH", "STARTTLS"],
       size: cfg.maxMessageBytes,

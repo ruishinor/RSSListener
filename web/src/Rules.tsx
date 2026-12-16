@@ -64,7 +64,7 @@ export function RulesView({ rules, onEdit, onChanged, onOpenStream }: { rules: R
           Import…
           <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0]).finally(() => (e.target.value = ""))} />
         </label>
-        <InfoTip>Export saves your rules and alerts to a file. Import adds rules from such a file, for example from another Reader account. Rules you already have are skipped.</InfoTip>
+        <InfoTip>Export saves your rules and alerts to a file. Import adds rules from such a file, for example from another RSSListener account. Rules you already have are skipped.</InfoTip>
         <button className="primary" onClick={() => onEdit({ name: "", query: "", kind: "monitor", scope: "subscriptions", actions: [], enabled: true })}>
           + New
         </button>

@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const backend = process.env.READER_BACKEND ?? "http://localhost:8080";
+const backend = process.env.RSSLISTENER_BACKEND ?? "http://localhost:8080";
 
 export default defineConfig({
   root,
