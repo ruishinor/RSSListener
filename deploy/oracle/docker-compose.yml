@@ -1,0 +1,53 @@
+# Production setup for one server (made for Oracle Cloud "Always Free", works on any Linux server).
+# Don't run this file directly: use ./deploy/oracle/rsslistener (it passes the right options).
+# Settings come from the .env file in the repository folder, which setup.sh creates.
+name: rsslistener
+
+services:
+  rsslistener:
+    build:
+      context: ../..
+      args:
+        WITH_BROWSER: ${WITH_BROWSER:-false}
+    image: rsslistener:latest
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      RSSLISTENER_DATA_DIR: /data
+      SMTP_INBOUND_PORT: "2525"
+      TRUST_PROXY: "true"
+    ports:
+      # Newsletters by email. Closed to the internet unless setup.sh was run with --email-domain,
+      # which sets SMTP_PUBLISH=25 (the standard mail port).
+      - "${SMTP_PUBLISH:-127.0.0.1:2525}:2525"
+    volumes:
+      - rsslistener-data:/data
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Caddy serves the app over HTTPS and renews the certificate by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [rsslistener]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is missing from .env - run deploy/oracle/setup.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  rsslistener-data:
+  caddy-data:
+  caddy-config:
