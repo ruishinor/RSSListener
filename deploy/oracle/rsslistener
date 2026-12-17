@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Everyday commands for an RSSListener server set up with setup.sh.
+# Run "deploy/oracle/rsslistener help" to see them.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+ENV_FILE="$REPO/.env"
+BACKUP_DIR="${BACKUP_DIR:-$HOME/rsslistener-backups}"
+KEEP="${KEEP:-14}"
+CLI=(node --disable-warning=ExperimentalWarning dist/src/cli.js)
+
+say() { printf '\033[1m%s\033[0m\n' "$*"; }
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+dc() {
+  [ -f "$ENV_FILE" ] || die "$ENV_FILE is missing. Run: sudo $HERE/setup.sh"
+  docker compose -f "$HERE/docker-compose.yml" --env-file "$ENV_FILE" -p rsslistener "$@"
+}
+
+cid() { dc ps -q rsslistener; } # the running app container
+
+env_value() { # env_value KEY → value from .env, without quotes
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed -e 's/^"//' -e 's/"$//'
+}
+
+wait_healthy() { # wait until the app answers inside its container
+  local _
+  for _ in $(seq 1 60); do
+    if dc exec -T rsslistener node -e "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+cmd_start() {
+  say "Building and starting RSSListener (the first build takes a few minutes)…"
+  dc up -d --build --remove-orphans
+  if wait_healthy; then say "RSSListener is running at https://$(env_value DOMAIN)"; else
+    dc logs --tail=50 rsslistener
+    die "the app did not start. The log above shows why."
+  fi
+}
+
+cmd_update() {
+  say "Getting the latest version…"
+  git -C "$REPO" pull --ff-only
+  cmd_backup
+  cmd_start
+  docker image prune -f >/dev/null
+}
+
+cmd_status() {
+  dc ps
+  if wait_healthy; then say "The app is healthy."; else say "The app is not answering. See: $0 logs"; fi
+}
+
+cmd_backup() {
+  local stamp name
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  name="rsslistener-$stamp.db"
+  mkdir -p "$BACKUP_DIR"
+  chmod 700 "$BACKUP_DIR"
+  say "Saving a backup to $BACKUP_DIR …"
+  dc exec -T rsslistener "${CLI[@]}" backup "/data/backups/$name" >/dev/null
+  docker cp -q "$(cid):/data/backups/$name" "$BACKUP_DIR/$name"
+  dc exec -T rsslistener rm -f "/data/backups/$name"
+  gzip -f "$BACKUP_DIR/$name"
+  # Keys that the database needs: stored secrets and push notifications stop working without them.
+  cp "$ENV_FILE" "$BACKUP_DIR/env"
+  docker cp -q "$(cid):/data/vapid.json" "$BACKUP_DIR/vapid.json" 2>/dev/null || true
+  docker cp -q "$(cid):/data/secret.key" "$BACKUP_DIR/secret.key" 2>/dev/null || true
+  chmod 600 "$BACKUP_DIR"/* 2>/dev/null || true
+  # Keep the newest $KEEP backups.
+  # (names start with the date, so sorting by name sorts by age)
+  local old=()
+  mapfile -t old < <(printf '%s\n' "$BACKUP_DIR"/rsslistener-*.db.gz | sort -r | tail -n +"$((KEEP + 1))")
+  [ ${#old[@]} -eq 0 ] || rm -f "${old[@]}"
+  say "Saved $BACKUP_DIR/$name.gz"
+}
+
+cmd_restore() {
+  local file="${1:-}"
+  [ -f "$file" ] || die "usage: $0 restore FILE  (a .db or .db.gz file from $BACKUP_DIR)"
+  file="$(readlink -f "$file")"
+  say "This replaces everything in RSSListener with the backup $file."
+  read -r -p "Type yes to continue: " ok
+  [ "$ok" = "yes" ] || die "cancelled"
+  cmd_backup
+  dc stop rsslistener
+  local inner="cp /restore/in /data/rsslistener.db"
+  case "$file" in *.gz) inner="gunzip -c /restore/in > /data/rsslistener.db" ;; esac
+  dc run --rm --no-deps --user root -v "$file:/restore/in:ro" --entrypoint sh rsslistener -c \
+    "$inner && rm -f /data/rsslistener.db-wal /data/rsslistener.db-shm && chown node:node /data/rsslistener.db"
+  if [ -f "$(dirname "$file")/vapid.json" ]; then
+    dc run --rm --no-deps --user root -v "$(dirname "$file")/vapid.json:/restore/vapid.json:ro" --entrypoint sh rsslistener -c \
+      "cp /restore/vapid.json /data/vapid.json && chown node:node /data/vapid.json"
+  fi
+  cmd_start
+}
+
+cmd_user() { # cmd_user admin|user [EMAIL]
+  local kind="$1" email="${2:-}" password flags=()
+  [ -n "$email" ] || read -r -p "Email address for the new account: " email
+  [ -n "$email" ] || die "an email address is needed"
+  [ "$kind" = admin ] && flags=(--admin)
+  password="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20)"
+  printf '%s' "$password" | dc exec -T rsslistener "${CLI[@]}" user:create --email "$email" --password-stdin "${flags[@]}" >/dev/null
+  if [ "$kind" = admin ]; then say "Admin account created."; else say "Account created."; fi
+  printf '  Sign in at:  https://%s\n  Email:       %s\n  Password:    %s\n' "$(env_value DOMAIN)" "$email" "$password"
+  printf '  Write the password down now and change it after you sign in. It is not stored anywhere else.\n'
+}
+
+case "${1:-help}" in
+  start | up) cmd_start ;;
+  stop) dc stop ;;
+  restart) dc restart ;;
+  status) cmd_status ;;
+  logs) dc logs -f --tail=200 "${2:-rsslistener}" ;;
+  update) cmd_update ;;
+  backup) cmd_backup ;;
+  restore) cmd_restore "${2:-}" ;;
+  admin) cmd_user admin "${2:-}" ;;
+  add-user) cmd_user user "${2:-}" ;;
+  cli) shift; dc exec rsslistener "${CLI[@]}" "$@" ;;
+  compose) shift; dc "$@" ;;
+  help | -h | --help)
+    cat <<EOF
+Usage: $0 COMMAND
+
+  start            Build and start (or restart after a settings change in .env)
+  stop             Stop everything
+  restart          Restart without rebuilding
+  status           Show whether it is running and healthy
+  logs [caddy]     Follow the app log (or the HTTPS log)
+  update           Get the latest version from GitHub, back up, rebuild and restart
+  backup           Save a backup to $BACKUP_DIR (keeps the newest $KEEP)
+  restore FILE     Replace all data with a backup
+  admin [EMAIL]    Create an admin account with a new random password
+  add-user [EMAIL] Create a normal account with a new random password
+  cli ARGS         Run an RSSListener command inside the app, for example: cli users:count
+EOF
+    ;;
+  *) die "unknown command '$1'. Run: $0 help" ;;
+esac

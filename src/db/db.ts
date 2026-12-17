@@ -59,6 +59,17 @@ export class Db {
     this.raw.exec(sql);
   }
 
+  /**
+   * Write a consistent copy of the whole database to `file` while the app keeps running.
+   * The copy is a normal SQLite file: restore by putting it back as the database file.
+   */
+  backupTo(file: string): void {
+    const target = path.resolve(file);
+    if (fs.existsSync(target)) throw new Error(`backup file already exists: ${target}`);
+    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    this.stmt("VACUUM INTO ?").run(target);
+  }
+
   /** Run fn in a transaction. Nested calls use savepoints. */
   tx<T>(fn: () => T): T {
     const sp = `sp${this.depth}`;

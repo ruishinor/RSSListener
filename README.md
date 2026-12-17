@@ -50,6 +50,15 @@ docker compose --profile bridges up -d     # plus RSSHub and RSS-Bridge for clos
 For development, run `npm run dev` (API with reload) and `npm run dev:web` (UI on
 http://localhost:5173, proxied to the API).
 
+### Run it on a server
+
+RSSListener has to run all the time: it checks feeds on a schedule, runs background jobs and
+receives newsletters. Use a server that runs continuously and keeps its disk. Hosts that only
+run code per request, such as Vercel, don't work for this.
+
+[deploy/oracle/README.md](deploy/oracle/README.md) sets it up for free on Oracle Cloud,
+with HTTPS, daily backups and one-command updates. The same scripts work on any Ubuntu server.
+
 ## Configuration
 
 Everything is optional and set through environment variables. [.env.example](.env.example)

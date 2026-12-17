@@ -11,9 +11,12 @@ Usage:
   rsslistener serve [--roles=api,worker,scheduler,smtp]   Start the platform (default: all roles)
   rsslistener migrate                                      Apply database migrations and exit
   rsslistener user:create --email E --password P [--admin] Create a user
+                         (or --password-stdin to read the password from standard input)
   rsslistener import-opml --email E FILE.opml              Import subscriptions for a user
   rsslistener fetch-due                                    Run one scheduler + worker pass and exit
   rsslistener retention                                    Run the retention job once and exit
+  rsslistener backup FILE                                  Save a copy of the database (safe while running)
+  rsslistener users:count                                  Print how many accounts exist
 
 Configuration is read from environment variables (see .env.example).`;
 
@@ -53,8 +56,10 @@ async function main(): Promise<void> {
         break;
       case "user:create": {
         const email = arg("email");
-        const password = arg("password");
-        if (!email || !password) throw new Error("--email and --password are required");
+        const password = process.argv.includes("--password-stdin")
+          ? fs.readFileSync(0, "utf8").replace(/\r?\n$/, "")
+          : arg("password");
+        if (!email || !password) throw new Error("--email and --password (or --password-stdin) are required");
         const u = app.users.create(email, password, { admin: process.argv.includes("--admin") });
         console.log(`created user ${u.email} (id ${u.id}${u.is_admin ? ", admin" : ""})`);
         console.log(`newsletter address: ${app.email.addressFor(u.inbound_token)}`);
@@ -76,6 +81,16 @@ async function main(): Promise<void> {
         break;
       case "retention":
         console.log(app.compliance.retention());
+        break;
+      case "backup": {
+        const file = process.argv[3];
+        if (!file || file.startsWith("--")) throw new Error("usage: rsslistener backup FILE");
+        app.db.backupTo(file);
+        console.log(`saved ${file}`);
+        break;
+      }
+      case "users:count":
+        console.log(app.users.count());
         break;
       default:
         console.log(USAGE);

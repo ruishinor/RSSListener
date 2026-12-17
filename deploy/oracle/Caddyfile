@@ -1,0 +1,5 @@
+# HTTPS in front of RSSListener. The certificate comes from Let's Encrypt automatically.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy rsslistener:8080
+}
